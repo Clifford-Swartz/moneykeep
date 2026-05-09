@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}Competitive Landscape - Microchip Sentiment Monitor{% endblock %}
+
+{% block content %}
+<style>
+    /* Modern gradient background */
+    .competitive-landscape-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem 0;
+        margin: -1.5rem -15px 2rem -15px;
+    }
+
+    .page-header {
+        color: white;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .page-header h2 {
+        font-weight: 600;
+        font-size: 2.5rem;
+    }
+
+    .page-header p {
+        opacity: 0.95;
+        font-size: 1.1rem;
+    }
+
+    /* Stats cards with glassmorphism effect */
+    .stats-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        padding: 1.25rem;
+        margin-bottom: 2rem;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.25);
+    }
+
+    .stats-badge {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 8px 16px;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        margin-right: 15px;
+        box-shadow: 0 4px 15px 0 rgba(102, 126, 234, 0.4);
+        transition: transform 0.2s ease;
+    }
+
+    .stats-badge:hover {
+        transform: scale(1.05);
+    }
+
+    .stats-badge i {
+        margin-right: 8px;
+        font-size: 1.1rem;
+    }
+
+    .manufacturer-stat {
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin: 0 5px;
+    }
+
+    /* Main graph card with modern styling */
+    .graph-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        border: none;
+        transition: box-shadow 0.3s ease;
+    }
+
+    .graph-card:hover {
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.15);
+    }
+
+    .graph-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1.5rem 2rem;
+        border: none;
+    }
+
+    .graph-header h5 {
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .graph-header .btn-light {
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        backdrop-filter: blur(10px);
+        transition: all 0.3s ease;
+    }
+
+    .graph-header .btn-light:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .graph-header .btn-light i {
+        margin-right: 5px;
+    }
+
+    .graph-body {
+        padding: 2rem;
+        background: #fafbfc;
+        position: relative;
+    }
+
+    /* Canvas container styling */
+    #pinMemoryChart {
+        background: white;
+        border-radius: 10px;
+        padding: 10px;
+    }
+
+    /* Legend hint styling */
+    .legend-hint {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);
+    }
+
+    .legend-hint i {
+        margin-right: 6px;
+    }
+
+    /* Loading animation */
+    .loading-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 400px;
+    }
+
+    .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 3px solid rgba(102, 126, 234, 0.1);
+        border-top-color: #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .stats-badge {
+            margin-bottom: 10px;
+            margin-right: 10px;
+        }
+
+        .competitive-landscape-container {
+            padding: 1rem 0;
+        }
+
+        .page-header h2 {
+            font-size: 2rem;
+        }
+
+        .graph-header {
+            padding: 1rem;
+        }
+
+        .graph-header .btn-light {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+    }
+</style>
+
+<!-- Header with gradient background -->
+<div class="competitive-landscape-container">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12 page-header">
+                <h2><i class="fas fa-chess-board"></i> Competitive Landscape</h2>
+                <p>Microcontroller comparison by Pin Count (GPIO/IO) vs Memory</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <!-- Statistics Summary -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="stats-card">
+                <div id="statsContainer" class="d-flex align-items-center justify-content-between flex-wrap">
+                    <div>
+                        <span class="stats-badge">
+                            <i class="fas fa-microchip"></i>
+                            <span id="totalParts" class="manufacturer-stat">0</span>
+                            <span>Total Parts</span>
+                        </span>
+                        <span class="stats-badge">
+                            <i class="fas fa-building"></i>
+                            <span id="totalManufacturers" class="manufacturer-stat">0</span>
+                            <span>Manufacturers</span>
+                        </span>
+                        <span class="stats-badge">
+                            <i class="fas fa-eye"></i>
+                            <span id="visibleParts" class="manufacturer-stat">0</span>
+                            <span>Visible</span>
+                        </span>
+                    </div>
+                    <div class="legend-hint">
+                        <i class="fas fa-hand-pointer"></i> Click legend to filter
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pin vs Memory Graph -->
+    <div class="row">
+        <div class="col-12">
+            <div class="graph-card">
+                <div class="graph-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-chart-scatter"></i> Pin Count vs Memory Analysis</h5>
+                    <div>
+                        <button class="btn btn-sm btn-light" onclick="resetZoom()">
+                            <i class="fas fa-expand"></i> Reset
+                        </button>
+                        <button class="btn btn-sm btn-light" onclick="toggleAll()">
+                            <i class="fas fa-eye-slash"></i> Toggle
+                        </button>
+                        <button class="btn btn-sm btn-light" onclick="downloadChart()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="graph-body" style="height: 600px;">
+                    <canvas id="pinMemoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Global variables
+let pinMemoryChart = null;
+let chartData = null;
+
+// Initialize chart when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadPinMemoryChart();
+});
+
+async function loadPinMemoryChart() {
+    try {
+        // Fetch data from API endpoint
+        const response = await fetch('/api/competitive/pin-memory');
+        chartData = await response.json();
+
+        // Create the scatter plot
+        createPinMemoryChart(chartData);
+
+        // Update statistics
+        updateStatistics();
+    } catch (error) {
+        console.error('Error loading pin vs memory data:', error);
+        // Show error message if data fails to load
+        document.getElementById('pinMemoryChart').parentElement.innerHTML =
+            '<div class="alert alert-warning">Unable to load data. Please try again later.</div>';
+    }
+}
+
+function updateStatistics() {
+    if (!chartData || !chartData.manufacturers) return;
+
+    let totalParts = 0;
+    let visibleParts = 0;
+    const manufacturers = Object.keys(chartData.manufacturers);
+
+    manufacturers.forEach(mfg => {
+        const count = chartData.manufacturers[mfg].length;
+        totalParts += count;
+
+        // Check if dataset is visible
+        if (pinMemoryChart) {
+            const datasetIndex = pinMemoryChart.data.datasets.findIndex(ds => ds.label === mfg);
+            if (datasetIndex !== -1) {
+                const meta = pinMemoryChart.getDatasetMeta(datasetIndex);
+                if (!meta.hidden) {
+                    visibleParts += count;
+                }
+            }
+        } else {
+            visibleParts += count;  // All visible initially
+        }
+    });
+
+    document.getElementById('totalParts').textContent = totalParts.toLocaleString();
+    document.getElementById('totalManufacturers').textContent = manufacturers.length;
+    document.getElementById('visibleParts').textContent = visibleParts.toLocaleString();
+}
+
+function resetZoom() {
+    if (pinMemoryChart) {
+        pinMemoryChart.resetZoom();
+        pinMemoryChart.options.scales.x.min = 0;
+        delete pinMemoryChart.options.scales.x.max;
+        pinMemoryChart.options.scales.y.min = 1;
+        delete pinMemoryChart.options.scales.y.max;
+        pinMemoryChart.update('none');
+    }
+}
+
+function toggleAll() {
+    if (!pinMemoryChart) return;
+
+    // Check if any datasets are visible
+    const anyVisible = pinMemoryChart.data.datasets.some((dataset, i) => {
+        const meta = pinMemoryChart.getDatasetMeta(i);
+        return !meta.hidden;
+    });
+
+    // Toggle all datasets
+    pinMemoryChart.data.datasets.forEach((dataset, i) => {
+        const meta = pinMemoryChart.getDatasetMeta(i);
+        meta.hidden = anyVisible;  // If any visible, hide all; if none visible, show all
+        dataset.hidden = anyVisible;
+    });
+
+    pinMemoryChart.update();
+
+    if (!anyVisible) {
+        resetZoom();  // Reset zoom when showing all
+    } else {
+        updateChartScales(pinMemoryChart);  // Update scales when hiding
+    }
+
+    updateStatistics();
+}
+
+function createPinMemoryChart(data) {
+    const ctx = document.getElementById('pinMemoryChart').getContext('2d');
+
+    // Define colors for different manufacturers
+    const colorMap = {
+        'Microchip': 'rgba(255, 99, 132, 0.6)',
+        'STM': 'rgba(54, 162, 235, 0.6)',
+        'ESP': 'rgba(75, 192, 192, 0.6)',
+        'Nordic': 'rgba(153, 102, 255, 0.6)',
+        'NXP': 'rgba(255, 159, 64, 0.6)',
+        'TI': 'rgba(255, 206, 86, 0.6)',
+        'Other': 'rgba(201, 203, 207, 0.6)'
+    };
+
+    // Transform data into datasets by manufacturer
+    const datasets = [];
+    if (data.manufacturers) {
+        Object.keys(data.manufacturers).forEach(manufacturer => {
+            datasets.push({
+                label: manufacturer,
+                data: data.manufacturers[manufacturer],
+                backgroundColor: colorMap[manufacturer] || colorMap['Other'],
+                borderColor: colorMap[manufacturer]?.replace('0.6', '1') || colorMap['Other'].replace('0.6', '1'),
+                borderWidth: 1,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                hidden: false  // Start with all datasets visible
+            });
+        });
+    }
+
+    // Destroy existing chart if it exists
+    if (pinMemoryChart) {
+        pinMemoryChart.destroy();
+    }
+
+    // Create new chart
+    pinMemoryChart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    onClick: function(e, legendItem, legend) {
+                        const index = legendItem.datasetIndex;
+                        const chart = legend.chart;
+                        const meta = chart.getDatasetMeta(index);
+
+                        // Toggle visibility
+                        meta.hidden = meta.hidden === null ? !chart.data.datasets[index].hidden : null;
+                        chart.data.datasets[index].hidden = !chart.data.datasets[index].hidden;
+
+                        // Update chart and recalculate scales
+                        chart.update();
+
+                        // Recalculate scales to fit visible data
+                        updateChartScales(chart);
+
+                        // Update statistics display
+                        updateStatistics();
+                    },
+                    labels: {
+                        generateLabels: function(chart) {
+                            const datasets = chart.data.datasets;
+                            return datasets.map((dataset, i) => ({
+                                text: `${dataset.label} (${dataset.data.length})`,
+                                fillStyle: dataset.backgroundColor,
+                                strokeStyle: dataset.borderColor,
+                                hidden: dataset.hidden,
+                                datasetIndex: i
+                            }));
+                        },
+                        usePointStyle: true,
+                        padding: 20,
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                title: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const point = context.raw;
+                            return [
+                                `${context.dataset.label}`,
+                                `Model: ${point.model || 'Unknown'}`,
+                                `Pins: ${point.x}`,
+                                `Memory: ${point.y} KB`
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    type: 'linear',
+                    position: 'bottom',
+                    title: {
+                        display: true,
+                        text: 'Pin Count (GPIO/IO)'
+                    },
+                    min: 0
+                },
+                y: {
+                    type: 'logarithmic',
+                    title: {
+                        display: true,
+                        text: 'Memory (KB)'
+                    },
+                    min: 1,
+                    ticks: {
+                        callback: function(value) {
+                            if (value === 1 || value === 10 || value === 100 || value === 1000 || value === 10000) {
+                                return value + ' KB';
+                            }
+                            return null;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    return pinMemoryChart;
+}
+
+function updateChartScales(chart) {
+    // Get all visible data points
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+
+    chart.data.datasets.forEach((dataset, i) => {
+        const meta = chart.getDatasetMeta(i);
+        if (!meta.hidden && dataset.data.length > 0) {
+            dataset.data.forEach(point => {
+                if (point.x < minX) minX = point.x;
+                if (point.x > maxX) maxX = point.x;
+                if (point.y < minY) minY = point.y;
+                if (point.y > maxY) maxY = point.y;
+            });
+        }
+    });
+
+    // Update scales if we found visible data
+    if (minX !== Infinity) {
+        // Add some padding to the scales
+        const xPadding = (maxX - minX) * 0.1 || 10;
+        const yPaddingFactor = 1.5;  // For logarithmic scale
+
+        chart.options.scales.x.min = Math.max(0, minX - xPadding);
+        chart.options.scales.x.max = maxX + xPadding;
+
+        // For logarithmic scale, use multiplicative padding
+        chart.options.scales.y.min = Math.max(1, minY / yPaddingFactor);
+        chart.options.scales.y.max = maxY * yPaddingFactor;
+    }
+
+    chart.update('none');  // Update without animation for smoother experience
+}
+
+function downloadChart() {
+    if (!pinMemoryChart) return;
+
+    // Create a temporary link element
+    const link = document.createElement('a');
+
+    // Get the canvas as a data URL (PNG image)
+    link.href = pinMemoryChart.toBase64Image();
+
+    // Set filename with current date
+    const date = new Date().toISOString().split('T')[0];
+    link.download = `microcontroller_comparison_${date}.png`;
+
+    // Trigger download
+    link.click();
+}
+</script>
+{% endblock %}

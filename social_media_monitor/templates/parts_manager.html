@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block title %}Microcontroller Parts Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="fas fa-microchip"></i> Microcontroller Parts Manager</h2>
+            <p class="text-muted">Add, edit, and manage microcontroller specifications</p>
+        </div>
+    </div>
+
+    <!-- Add/Edit Part Form -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5><i class="fas fa-plus-circle"></i> Add/Edit Part</h5>
+                </div>
+                <div class="card-body">
+                    <form id="partForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="manufacturer" class="form-label">Manufacturer*</label>
+                                <select class="form-select" id="manufacturer" required>
+                                    <option value="">Select...</option>
+                                    <option value="Microchip">Microchip</option>
+                                    <option value="STMicroelectronics">STMicroelectronics</option>
+                                    <option value="Espressif">Espressif</option>
+                                    <option value="Nordic">Nordic</option>
+                                    <option value="NXP">NXP</option>
+                                    <option value="TI">Texas Instruments</option>
+                                    <option value="Infineon">Infineon</option>
+                                    <option value="Renesas">Renesas</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="part_number" class="form-label">Part Number*</label>
+                                <input type="text" class="form-control" id="part_number" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="family" class="form-label">Family</label>
+                                <input type="text" class="form-control" id="family" placeholder="e.g., STM32F4">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="pin_count" class="form-label">Pin Count*</label>
+                                <input type="number" class="form-control" id="pin_count" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="memory_kb" class="form-label">Total Memory (KB)*</label>
+                                <input type="number" step="0.1" class="form-control" id="memory_kb" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="flash_kb" class="form-label">Flash (KB)</label>
+                                <input type="number" step="0.1" class="form-control" id="flash_kb">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="ram_kb" class="form-label">RAM (KB)</label>
+                                <input type="number" step="0.1" class="form-control" id="ram_kb">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="cpu_speed_mhz" class="form-label">CPU Speed (MHz)</label>
+                                <input type="number" step="0.1" class="form-control" id="cpu_speed_mhz">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="core_type" class="form-label">Core Type</label>
+                                <input type="text" class="form-control" id="core_type" placeholder="e.g., ARM Cortex-M4">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="package_type" class="form-label">Package</label>
+                                <input type="text" class="form-control" id="package_type" placeholder="e.g., LQFP-48">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Features</label>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="has_wifi">
+                                    <label class="form-check-label" for="has_wifi">WiFi</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="has_bluetooth">
+                                    <label class="form-check-label" for="has_bluetooth">Bluetooth</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="has_usb">
+                                    <label class="form-check-label" for="has_usb">USB</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Part
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bulk Import -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5><i class="fas fa-file-import"></i> Bulk Import</h5>
+                </div>
+                <div class="card-body">
+                    <form id="importForm" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="importFile" class="form-label">Upload CSV or JSON file</label>
+                            <input type="file" class="form-control" id="importFile" accept=".csv,.json">
+                        </div>
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="fas fa-upload"></i> Import Parts
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="downloadTemplate()">
+                            <i class="fas fa-download"></i> Download CSV Template
+                        </button>
+                    </form>
+
+                    <div id="importResult" class="mt-3"></div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card mt-3">
+                <div class="card-header bg-info text-white">
+                    <h5><i class="fas fa-chart-bar"></i> Database Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div id="statsContainer">
+                        <div class="text-center">
+                            <div class="spinner-border text-info" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parts List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5><i class="fas fa-list"></i> Parts Database</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="partsTable">
+                            <thead>
+                                <tr>
+                                    <th>Manufacturer</th>
+                                    <th>Part Number</th>
+                                    <th>Family</th>
+                                    <th>Pins</th>
+                                    <th>Memory (KB)</th>
+                                    <th>CPU (MHz)</th>
+                                    <th>Features</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="partsTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center">Loading parts...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadParts();
+    loadStats();
+
+    // Handle part form submission
+    document.getElementById('partForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const partData = {
+            manufacturer: document.getElementById('manufacturer').value,
+            part_number: document.getElementById('part_number').value,
+            family: document.getElementById('family').value,
+            pin_count: parseInt(document.getElementById('pin_count').value),
+            memory_kb: parseFloat(document.getElementById('memory_kb').value),
+            flash_kb: parseFloat(document.getElementById('flash_kb').value) || null,
+            ram_kb: parseFloat(document.getElementById('ram_kb').value) || null,
+            cpu_speed_mhz: parseFloat(document.getElementById('cpu_speed_mhz').value) || null,
+            core_type: document.getElementById('core_type').value,
+            package_type: document.getElementById('package_type').value,
+            has_wifi: document.getElementById('has_wifi').checked,
+            has_bluetooth: document.getElementById('has_bluetooth').checked,
+            has_usb: document.getElementById('has_usb').checked
+        };
+
+        try {
+            const response = await fetch('/api/parts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(partData)
+            });
+
+            if (response.ok) {
+                alert('Part saved successfully!');
+                document.getElementById('partForm').reset();
+                loadParts();
+                loadStats();
+            } else {
+                alert('Error saving part');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error saving part');
+        }
+    });
+
+    // Handle file import
+    document.getElementById('importForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const fileInput = document.getElementById('importFile');
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert('Please select a file');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch('/api/parts/import', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                document.getElementById('importResult').innerHTML = `
+                    <div class="alert alert-success">
+                        Import successful! ${result.imported} new parts, ${result.updated} updated.
+                    </div>
+                `;
+                loadParts();
+                loadStats();
+            } else {
+                document.getElementById('importResult').innerHTML = `
+                    <div class="alert alert-danger">
+                        Import failed: ${result.error}
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            document.getElementById('importResult').innerHTML = `
+                <div class="alert alert-danger">
+                    Import failed: ${error.message}
+                </div>
+            `;
+        }
+    });
+});
+
+async function loadParts() {
+    try {
+        const response = await fetch('/api/parts');
+        const parts = await response.json();
+
+        const tbody = document.getElementById('partsTableBody');
+        if (parts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center">No parts found</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = parts.map(part => `
+            <tr>
+                <td>${part.manufacturer}</td>
+                <td><strong>${part.part_number}</strong></td>
+                <td>${part.family || '-'}</td>
+                <td>${part.pin_count}</td>
+                <td>${part.memory_kb}</td>
+                <td>${part.cpu_speed_mhz || '-'}</td>
+                <td>
+                    ${part.has_wifi ? '<span class="badge bg-info">WiFi</span>' : ''}
+                    ${part.has_bluetooth ? '<span class="badge bg-primary">BT</span>' : ''}
+                    ${part.has_usb ? '<span class="badge bg-success">USB</span>' : ''}
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deletePart('${part.part_number}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (error) {
+        console.error('Error loading parts:', error);
+    }
+}
+
+async function loadStats() {
+    try {
+        const response = await fetch('/api/parts/stats');
+        const stats = await response.json();
+
+        document.getElementById('statsContainer').innerHTML = `
+            <div class="row text-center">
+                <div class="col-6">
+                    <h3>${stats.total_parts}</h3>
+                    <small class="text-muted">Total Parts</small>
+                </div>
+                <div class="col-6">
+                    <h3>${stats.manufacturers}</h3>
+                    <small class="text-muted">Manufacturers</small>
+                </div>
+            </div>
+            <hr>
+            <small class="text-muted">By Manufacturer:</small>
+            <ul class="list-unstyled mt-2">
+                ${Object.entries(stats.by_manufacturer || {}).map(([mfg, count]) =>
+                    `<li>${mfg}: ${count} parts</li>`
+                ).join('')}
+            </ul>
+        `;
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+async function deletePart(partNumber) {
+    if (!confirm(`Delete part ${partNumber}?`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/parts/${encodeURIComponent(partNumber)}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            loadParts();
+            loadStats();
+        } else {
+            alert('Error deleting part');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error deleting part');
+    }
+}
+
+function downloadTemplate() {
+    const csvContent = `manufacturer,part_number,family,pin_count,memory_kb,flash_kb,ram_kb,cpu_speed_mhz,core_type,bit_width,has_wifi,has_bluetooth,has_usb,package_type
+Microchip,ATMEGA328P-PU,AVR,28,32,32,2,20,AVR,8,false,false,false,DIP-28
+STMicroelectronics,STM32F103C8T6,STM32F1,48,64,64,20,72,ARM Cortex-M3,32,false,false,true,LQFP-48`;
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'microcontroller_parts_template.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+</script>
+{% endblock %}

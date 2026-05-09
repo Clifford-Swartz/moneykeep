@@ -1,0 +1,101 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables (real secrets live here)
+.env
+.env.local
+.env.*.local
+
+# Configuration with potential secrets
+config/config.yaml
+config/*.yaml
+!config/*.yaml.example
+
+# Database (scraped content, can be large/private)
+*.db
+*.sqlite
+*.sqlite3
+data/
+backups/
+
+# Logs
+logs/
+*.log
+
+# Testing
+.coverage
+.pytest_cache/
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# Documentation builds
+docs/_build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Type checkers
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+
+# Scraped data / exports
+scraped_data/
+exports/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Secrets
+secrets/
+credentials/
+*.key
+*.pem
+
+# Claude Code local config (do not publish workspace settings)
+.claude/
+
+# OS
+Thumbs.db
+desktop.ini

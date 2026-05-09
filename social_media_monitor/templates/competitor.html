@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Competitor Analysis - Microchip Sentiment Monitor</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Global Chart.js configuration for sentiment colors
+        window.sentimentColors = {
+            positive: 'rgba(34, 197, 94, 0.8)',  // Green for positive
+            negative: 'rgba(239, 68, 68, 0.8)',  // Red for negative  
+            neutral: 'rgba(156, 163, 175, 0.8)'  // Gray for neutral
+        };
+        
+        // Override any chart that uses sentiment data
+        if (typeof Chart !== 'undefined') {
+            Chart.register({
+                id: 'sentimentColorOverride',
+                beforeInit: function(chart) {
+                    if (chart.config.type === 'pie' || chart.config.type === 'doughnut') {
+                        const labels = chart.config.data.labels;
+                        if (labels && labels.some(l => ['positive', 'negative', 'neutral'].includes(l.toLowerCase()))) {
+                            chart.config.data.datasets[0].backgroundColor = labels.map(label => {
+                                const l = label.toLowerCase();
+                                return window.sentimentColors[l] || 'rgba(156, 163, 175, 0.8)';
+                            });
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Variables for theming */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-card: #ffffff;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --text-muted: #999;
+            --border-color: #dee2e6;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --primary-color: #0066cc;
+            --success-color: #198754;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #0dcaf0;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1d29;
+            --bg-secondary: #252837;
+            --bg-card: #2a2d3a;
+            --text-primary: #ffffff;
+            --text-secondary: #b8bcc8;
+            --text-muted: #6c757d;
+            --border-color: #404040;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Base styling with modern font */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            line-height: 1.6;
+        }
+
+        /* Modern card design */
+        .card {
+            background-color: var(--bg-card);
+            border: none;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), #3d8bfd);
+            border-bottom: none;
+            font-weight: 600;
+        }
+
+        /* Stats cards with gradient backgrounds */
+        .stats-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            transform: translate(30px, -30px);
+        }
+
+        .stats-card .card-body {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Dark mode adjustments for Bootstrap components */
+        [data-theme="dark"] .bg-light {
+            background-color: var(--bg-secondary) !important;
+        }
+
+        [data-theme="dark"] .bg-white {
+            background-color: var(--bg-card) !important;
+        }
+
+        [data-theme="dark"] .text-dark {
+            color: var(--text-primary) !important;
+        }
+
+        [data-theme="dark"] .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        [data-theme="dark"] .border {
+            border-color: var(--border-color) !important;
+        }
+
+        [data-theme="dark"] .modal-content {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        [data-theme="dark"] .modal-header {
+            border-bottom-color: var(--border-color);
+        }
+
+        [data-theme="dark"] .modal-footer {
+            border-top-color: var(--border-color);
+        }
+
+        [data-theme="dark"] .form-control,
+        [data-theme="dark"] .form-select {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        [data-theme="dark"] .form-control:focus,
+        [data-theme="dark"] .form-select:focus {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(0, 102, 204, 0.25);
+        }
+        
+        /* Competitor-specific styles */
+        .competitor-card {
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .competitor-espressif {
+            border-left-color: #e74c3c;
+        }
+        
+        .competitor-stm {
+            border-left-color: #3498db;
+        }
+        
+        .competitor-nordic {
+            border-left-color: #2ecc71;
+        }
+        
+        .competitor-nxp {
+            border-left-color: #f39c12;
+        }
+        
+        .competitor-ti {
+            border-left-color: #9b59b6;
+        }
+        
+        .competitor-rpi {
+            border-left-color: #e91e63;
+        }
+        
+        /* Fix layout shift by setting consistent sizing */
+        .post-item {
+            /* Remove any transitions */
+            transition: none !important;
+            /* Ensure consistent box-sizing */
+            box-sizing: border-box !important;
+            /* Set a minimum height to prevent collapse */
+            min-height: 50px;
+            /* Disable any transform or animations */
+            transform: none !important;
+            animation: none !important;
+            /* Ensure padding and margin are stable */
+            padding-top: 0.75rem !important;
+            padding-bottom: 0.75rem !important;
+            margin-bottom: 1rem !important;
+        }
+
+        .post-item * {
+            /* Prevent any child elements from having transitions */
+            transition: none !important;
+            transform: none !important;
+            animation: none !important;
+        }
+
+        /* Override Bootstrap's border-bottom utility */
+        .post-item.border-bottom {
+            border-bottom: 1px solid #dee2e6 !important;
+        }
+
+        /* Ensure links don't cause layout shifts */
+        .post-item a {
+            display: inline-block;
+            text-decoration: none !important;
+            /* Disable ALL hover effects on links */
+            transition: none !important;
+            outline: none !important;
+            border: none !important;
+        }
+
+        /* Completely disable hover state changes */
+        .post-item a:hover,
+        .post-item a:focus,
+        .post-item a:active,
+        .post-item a:visited {
+            text-decoration: none !important;
+            transform: none !important;
+            outline: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            /* Keep the same color to prevent any text reflow */
+            color: inherit !important;
+        }
+
+        /* Also disable Bootstrap button hover effects */
+        .post-item .btn:hover,
+        .post-item .btn:focus,
+        .post-item .btn:active {
+            transform: none !important;
+            box-shadow: none !important;
+            border-color: #0d6efd !important;
+            background-color: transparent !important;
+        }
+
+        .post-item h5 {
+            margin-bottom: 0.25rem !important;
+            line-height: 1.4 !important;
+        }
+
+        /* Lock down the metadata row */
+        .post-item .text-muted.small {
+            line-height: 1.5 !important;
+            min-height: 24px !important;
+        }
+
+        /* Ensure badges have consistent size */
+        .post-item .badge {
+            display: inline-block !important;
+            padding: 0.25em 0.4em !important;
+            font-size: 0.75rem !important;
+            line-height: 1 !important;
+            vertical-align: baseline !important;
+        }
+
+        /* Lock down the button */
+        .post-item .btn {
+            padding: 0.25rem 0.5rem !important;
+            font-size: 0.875rem !important;
+            line-height: 1.5 !important;
+            border-radius: 0.2rem !important;
+        }
+        
+        /* Custom post link button styling */
+        .btn-post-link {
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-post-link:hover {
+            color: #495057;
+            background: rgba(108, 117, 125, 0.1);
+            border-color: #adb5bd;
+        }
+        
+        /* Dark mode styling for post link button */
+        [data-theme="dark"] .btn-post-link {
+            color: #9ca3af;
+            border-color: #4b5563;
+        }
+        
+        [data-theme="dark"] .btn-post-link:hover {
+            color: #d1d5db;
+            background: rgba(156, 163, 175, 0.1);
+            border-color: #6b7280;
+        }
+        
+        /* Slide-out drawer styles */
+        .nav-drawer {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 2px 0 20px rgba(0, 0, 0, 0.3);
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1050;
+        }
+        
+        .nav-drawer.open {
+            left: 0;
+        }
+        
+        .nav-drawer-header {
+            padding: 25px 20px;
+            background-color: rgba(0, 0, 0, 0.1);
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .nav-drawer-header h4 {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+        
+        .nav-drawer-body {
+            padding: 20px 0;
+        }
+        
+        .nav-drawer-item {
+            padding: 15px 20px;
+            margin: 5px 10px;
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .nav-drawer-item:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: white;
+            text-decoration: none;
+            transform: translateX(5px);
+        }
+        
+        .nav-drawer-item.active {
+            background-color: rgba(255, 255, 255, 0.25);
+            color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-drawer-item i {
+            margin-right: 15px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 1049;
+        }
+        
+        .drawer-overlay.show {
+            display: block;
+        }
+        
+        .hamburger-menu {
+            cursor: pointer;
+            margin-right: 15px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hamburger-menu:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .hamburger-menu:active {
+            transform: translateY(0);
+        }
+        
+        .hamburger-icon {
+            width: 20px;
+            height: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .hamburger-icon span {
+            display: block;
+            height: 2px;
+            width: 100%;
+            background-color: white;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .keyword-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.5rem;
+        }
+        .keyword-cloud .keyword-tag {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .keyword-cloud .keyword-tag:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .keyword-cloud .keyword-tag.size-large {
+            font-size: 1.1rem;
+            padding: 0.5rem 1rem;
+        }
+        .keyword-cloud .keyword-tag.size-medium {
+            font-size: 1rem;
+        }
+        [data-theme="dark"] .keyword-cloud .keyword-tag {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        pre {
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 0.8em;
+        }
+
+        /* Fade-in animation */
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Platform logo styles for automatic resizing */
+        .platform-logo {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;  /* Maintains aspect ratio */
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        /* Larger version for modal */
+        .platform-logo-large {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        /* Badge with logo styles */
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25em 0.6em;
+        }
+
+        /* Responsive improvements */
+        @media (max-width: 768px) {
+            .navbar-brand {
+                font-size: 1rem;
+            }
+            
+            .stats-card h2 {
+                font-size: 1.5rem;
+            }
+            
+            .stats-card h5 {
+                font-size: 0.9rem;
+            }
+            
+            /* Stack filters on mobile */
+            .row.mt-4 {
+                flex-direction: column-reverse;
+            }
+            
+            .col-md-3 {
+                margin-bottom: 1rem;
+            }
+            
+            /* Improve post item layout on mobile */
+            .post-item .d-flex {
+                flex-direction: column;
+                align-items: flex-start !important;
+            }
+            
+            .post-item .ms-3 {
+                margin-left: 0 !important;
+                margin-top: 0.5rem;
+                width: 100%;
+            }
+            
+            /* Full width search on mobile */
+            #searchForm {
+                width: 100%;
+                margin-top: 0.5rem;
+            }
+        }
+        
+        /* Enhanced search bar styling */
+        #searchForm {
+            transition: all 0.2s ease;
+        }
+        
+        #searchForm .form-control {
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        #searchForm .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        #searchForm .form-control:focus {
+            border-color: rgba(255, 255, 255, 0.5);
+            background-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+        
+        #searchForm .btn {
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+        }
+        
+        #searchForm .btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        #searchForm .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Skeleton loader animation */
+        .skeleton {
+            background: linear-gradient(90deg, 
+                var(--bg-secondary) 25%, 
+                var(--bg-primary) 50%, 
+                var(--bg-secondary) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .post-skeleton {
+            height: 100px;
+            margin-bottom: 1rem;
+        }
+
+        /* Improved button interactions */
+        .btn {
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Enhanced sentiment circle visualization */
+        .sentiment-circle-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sentiment-progress {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--sentiment-color) calc(var(--progress) * 1%),
+                var(--bg-secondary) calc(var(--progress) * 1%)
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .sentiment-progress::before {
+            content: '';
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            z-index: 0;
+        }
+
+        .sentiment-progress span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Enhanced modal styling with rounded edges */
+        .modal-content {
+            border-radius: 15px !important;
+            border: none;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom: none;
+            padding: 1.25rem;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .modal-header .modal-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        .modal-header .btn-close {
+            filter: brightness(0) invert(1);
+            opacity: 0.8;
+        }
+
+        .modal-header .btn-close:hover {
+            opacity: 1;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        [data-theme="dark"] .modal-content {
+            background-color: var(--bg-card);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        [data-theme="dark"] .modal-header {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        /* Collapsible content styles */
+        .content-container {
+            max-height: 300px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .content-container.collapsed {
+            max-height: 150px;
+            overflow: hidden;
+        }
+
+        .content-container.collapsed::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(to bottom, transparent, var(--bg-card));
+            pointer-events: none;
+        }
+
+        .content-toggle-icon {
+            transition: transform 0.3s ease;
+            font-size: 0.85rem;
+        }
+
+        .content-toggle-icon.rotated {
+            transform: rotate(180deg);
+        }
+
+        .comments-container {
+            max-height: 400px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        .comments-container.collapsed {
+            max-height: 200px;
+            overflow: hidden;
+        }
+
+        .comments-container.collapsed .comment-item:nth-child(n+4) {
+            display: none;
+        }
+
+        .comment-item {
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] .content-container.collapsed::after {
+            background: linear-gradient(to bottom, transparent, var(--bg-card));
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Drawer -->
+    <div class="nav-drawer" id="navDrawer">
+        <div class="nav-drawer-header">
+            <h4>Navigation</h4>
+        </div>
+        <div class="nav-drawer-body">
+            <a href="/" class="nav-drawer-item" id="dashboardLink">
+                <i class="fas fa-home"></i>
+                Dashboard
+            </a>
+            <a href="/analysis" class="nav-drawer-item" id="analysisLink">
+                <i class="fas fa-brain"></i>
+                Analysis
+            </a>
+            <a href="/competitor" class="nav-drawer-item active" id="competitorLink">
+                <i class="fas fa-chart-bar"></i>
+                Competitor
+            </a>
+            <a href="/inventory" class="nav-drawer-item" id="inventoryLink">
+                <i class="fas fa-box"></i>
+                Competitor Inventory
+            </a>
+        </div>
+    </div>
+    
+    <!-- Drawer Overlay -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <div class="hamburger-menu" onclick="toggleDrawer()">
+                <div class="hamburger-icon">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+            <a class="navbar-brand" href="/">
+                Microchip Sentiment Monitor - Competitor Analysis
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Search Bar (centered) -->
+                <form class="d-flex mx-auto" id="searchForm" style="max-width: 400px;">
+                    <input class="form-control me-2" type="search" placeholder="Search competitor posts..." id="searchInput">
+                    <button class="btn btn-outline-light" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+                
+                <!-- Dark mode toggle (right side) -->
+                <button class="btn btn-link text-white ms-auto" id="darkModeToggle" title="Toggle dark mode">
+                    <i class="fas fa-moon" id="darkModeIcon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="container-fluid mt-4">
+        <!-- Dynamic Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card text-white fade-in stats-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-file-alt"></i> Total Posts</h5>
+                        <h2 class="card-text" id="totalPosts">-</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-white fade-in stats-card" style="background: linear-gradient(135deg, #0cebeb 0%, #20e3b2 50%, #29ffc6 100%);">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-comments"></i> Comments</h5>
+                        <h2 class="card-text" id="totalComments">-</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-white fade-in stats-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-smile"></i> Avg. Sentiment</h5>
+                        <h2 class="card-text" id="avgSentiment">😐 -</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <!-- Competitor Stats Cards -->
+            <div class="col-12">
+                <h3 class="mb-3">Competitor Sentiment Overview</h3>
+                <div class="row" id="competitorStatsCards">
+                    <div class="col-md-2 mb-3">
+                        <div class="card text-white fade-in stats-card competitor-card competitor-espressif" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">Espressif</h6>
+                                <h3 class="card-text" id="espSentiment">-</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="card text-white fade-in stats-card competitor-card competitor-stm" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">STMicro</h6>
+                                <h3 class="card-text" id="stmSentiment">-</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="card text-white fade-in stats-card competitor-card competitor-nordic" style="background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">Nordic Semi</h6>
+                                <h3 class="card-text" id="nordicSentiment">-</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="card text-white fade-in stats-card competitor-card competitor-nxp" style="background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">NXP</h6>
+                                <h3 class="card-text" id="nxpSentiment">-</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="card text-white fade-in stats-card competitor-card competitor-ti" style="background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">Texas Instruments</h6>
+                                <h3 class="card-text" id="tiSentiment">-</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="card text-white fade-in stats-card competitor-card competitor-rpi" style="background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">Raspberry Pi</h6>
+                                <h3 class="card-text" id="rpiSentiment">-</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <!-- Filters -->
+            <div class="col-md-3">
+                <div class="card fade-in">
+                    <div class="card-header bg-primary text-white">
+                        <h5><i class="fas fa-filter"></i> Filters</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="filterForm">
+                            <div class="mb-3">
+                                <label for="competitorFilter" class="form-label">Competitor</label>
+                                <select class="form-select" id="competitorFilter">
+                                    <option value="">All Competitors</option>
+                                    <option value="esp32,esp8266">Espressif (ESP32/ESP8266)</option>
+                                    <option value="stm32">STMicroelectronics (STM32)</option>
+                                    <option value="nrf,nordic">Nordic (nRF series)</option>
+                                    <option value="lpc,imx,kinetis">NXP</option>
+                                    <option value="msp430,tm4c">Texas Instruments</option>
+                                    <option value="rp2040,pico">Raspberry Pi Pico</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="sentimentFilter" class="form-label">Sentiment</label>
+                                <select class="form-select" id="sentimentFilter">
+                                    <option value="">All Sentiments</option>
+                                    <option value="positive">Positive</option>
+                                    <option value="neutral">Neutral</option>
+                                    <option value="negative">Negative</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="keywordFilter" class="form-label">Keyword</label>
+                                <input type="text" class="form-control" id="keywordFilter" placeholder="e.g., wifi, bluetooth">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="daysFilter" class="form-label">Time Range</label>
+                                <select class="form-select" id="daysFilter">
+                                    <option value="1">Last 24 hours</option>
+                                    <option value="7" selected>Last 7 days</option>
+                                    <option value="30">Last 30 days</option>
+                                    <option value="90">Last 90 days</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="sortBy" class="form-label">Sort By</label>
+                                <select class="form-select" id="sortBy">
+                                    <option value="posted_at">Date</option>
+                                    <option value="sentiment_score">Sentiment</option>
+                                    <option value="comment_count">Comments</option>
+                                </select>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-sync"></i> Apply Filters
+                                </button>
+                                <button type="button" class="btn btn-primary" onclick="clearAllFilters()">
+                                    <i class="fas fa-times-circle"></i> Clear All Filters
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Comparison Chart -->
+                <div class="card mt-3 fade-in">
+                    <div class="card-header bg-secondary text-white">
+                        <h5><i class="fas fa-chart-line"></i> Sentiment Trend</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="sentimentChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Posts List -->
+            <div class="col-md-9">
+                <div class="card fade-in">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-list"></i> Competitor Discussions</h5>
+                        <span id="postCount" class="badge bg-light text-dark">0 posts</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="postsContainer" class="posts-list">
+                            <div class="text-center py-5">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <nav aria-label="Posts pagination" class="mt-3">
+                            <ul class="pagination justify-content-center" id="pagination"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-light text-center text-lg-start mt-5">
+        <div class="text-center p-3 bg-primary text-white">
+            <span class="ms-3">
+                <i class="fas fa-database"></i> 
+                <span id="statsFooter">Loading competitor data...</span>
+            </span>
+        </div>
+    </footer>
+    
+    <!-- Post Detail Modal -->
+    <div class="modal fade" id="postModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="postModalTitle">Post Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="postModalBody">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <script>
+        let currentPage = 0;
+        const postsPerPage = 20;
+        let sentimentChart = null;
+
+        // Competitor keywords mapping
+        const competitorKeywords = {
+            'espressif': ['esp32', 'esp8266', 'espressif', 'esp-idf'],
+            'stm': ['stm32', 'stm32cube', 'nucleo', 'stm32f', 'stm32h'],
+            'nordic': ['nrf52', 'nrf53', 'nrf91', 'nordic', 'nrf24'],
+            'nxp': ['lpc', 'imx', 'kinetis', 'nxp', 'freescale'],
+            'ti': ['msp430', 'tm4c', 'tiva', 'cc2', 'cc3'],
+            'rpi': ['rp2040', 'pico', 'raspberry pi pico']
+        };
+
+        // Navigation drawer functions
+        function toggleDrawer() {
+            const drawer = document.getElementById('navDrawer');
+            const overlay = document.getElementById('drawerOverlay');
+            drawer.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+        
+        function closeDrawer() {
+            const drawer = document.getElementById('navDrawer');
+            const overlay = document.getElementById('drawerOverlay');
+            drawer.classList.remove('open');
+            overlay.classList.remove('show');
+        }
+        
+        // Load competitor sentiment stats
+        async function loadCompetitorStats() {
+            try {
+                // Fetch all posts from last 30 days (max limit is 100)
+                const response = await fetch(`/api/posts?days_back=30&limit=100`);
+                const posts = await response.json();
+
+                console.log('Total posts fetched:', posts.length);
+                if (posts.length > 0) {
+                    console.log('Sample post:', posts[0]);
+                    console.log('Posts with competitors_mentioned:',
+                        posts.filter(p => p.competitors_mentioned).length);
+                    console.log('NXP posts:',
+                        posts.filter(p => p.competitors_mentioned && p.competitors_mentioned.includes('NXP')).length);
+                }
+
+                // Map competitor keys to their short codes in competitors_mentioned field
+                const competitorMapping = {
+                    'espressif': 'ESP',
+                    'stm': 'STM',
+                    'nordic': 'Nordic',
+                    'nxp': 'NXP',
+                    'ti': 'TI',
+                    'rpi': 'RPi'
+                };
+
+                // Calculate average sentiment for each competitor
+                for (const [competitor, shortCode] of Object.entries(competitorMapping)) {
+                    let totalSentiment = 0;
+                    let count = 0;
+
+                    posts.forEach(post => {
+                        // Check if this post mentions this competitor
+                        if (post.competitors_mentioned && post.competitors_mentioned.includes(shortCode)) {
+                            if (post.sentiment_score !== null && post.sentiment_score !== undefined) {
+                                totalSentiment += post.sentiment_score;
+                                count++;
+                            }
+                        }
+                    });
+
+                    const avgSentiment = count > 0 ? (totalSentiment / count).toFixed(1) : 'N/A';
+
+                    // Update the appropriate card
+                    let elementId = '';
+                    switch(competitor) {
+                        case 'espressif': elementId = 'espSentiment'; break;
+                        case 'stm': elementId = 'stmSentiment'; break;
+                        case 'nordic': elementId = 'nordicSentiment'; break;
+                        case 'nxp': elementId = 'nxpSentiment'; break;
+                        case 'ti': elementId = 'tiSentiment'; break;
+                        case 'rpi': elementId = 'rpiSentiment'; break;
+                    }
+
+                    if (elementId) {
+                        const element = document.getElementById(elementId);
+                        if (element) {
+                            element.textContent = avgSentiment !== 'N/A' ? `${avgSentiment}%` : 'N/A';
+                            console.log(`${competitor}: ${count} posts, avg sentiment: ${avgSentiment}`);
+                        }
+                    }
+                }
+
+                // Update footer
+                document.getElementById('statsFooter').textContent = 'Competitor analysis loaded';
+
+            } catch (error) {
+                console.error('Error loading competitor stats:', error);
+            }
+        }
+
+        // Initialize sentiment comparison chart
+        function initSentimentChart() {
+            const ctx = document.getElementById('sentimentChart').getContext('2d');
+            sentimentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Espressif', 'STMicro', 'Nordic', 'NXP', 'TI', 'RPi'],
+                    datasets: [{
+                        label: 'Average Sentiment',
+                        data: [0, 0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(231, 76, 60, 0.8)',
+                            'rgba(52, 152, 219, 0.8)',
+                            'rgba(46, 204, 113, 0.8)',
+                            'rgba(243, 156, 18, 0.8)',
+                            'rgba(155, 89, 182, 0.8)',
+                            'rgba(233, 30, 99, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(231, 76, 60, 1)',
+                            'rgba(52, 152, 219, 1)',
+                            'rgba(46, 204, 113, 1)',
+                            'rgba(243, 156, 18, 1)',
+                            'rgba(155, 89, 182, 1)',
+                            'rgba(233, 30, 99, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update chart with real data
+        async function updateSentimentChart() {
+            const sentimentData = [];
+            
+            for (const keywords of Object.values(competitorKeywords)) {
+                const keywordQuery = keywords.join(',');
+                const response = await fetch(`/api/posts?keyword=${encodeURIComponent(keywordQuery)}&days_back=7&limit=100`);
+                const posts = await response.json();
+                
+                let totalSentiment = 0;
+                let count = 0;
+                posts.forEach(post => {
+                    if (post.sentiment_score !== null && post.sentiment_score !== undefined) {
+                        totalSentiment += post.sentiment_score;
+                        count++;
+                    }
+                });
+                
+                sentimentData.push(count > 0 ? totalSentiment / count : 0);
+            }
+            
+            if (sentimentChart) {
+                sentimentChart.data.datasets[0].data = sentimentData;
+                sentimentChart.update();
+            }
+        }
+
+        // Clear all filters and reload posts
+        function clearAllFilters() {
+            // Reset all filter inputs
+            document.getElementById('competitorFilter').value = '';
+            document.getElementById('sentimentFilter').value = '';
+            document.getElementById('keywordFilter').value = '';
+            document.getElementById('daysFilter').value = '7';  // Reset to default
+            document.getElementById('sortBy').value = 'posted_at';  // Reset to default
+
+            // Reset search input if it exists
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.value = '';
+            }
+
+            // Reload posts with cleared filters
+            loadPosts(0);
+
+            // Optional: Show a brief notification
+            showNotification('All filters cleared', 'info');
+        }
+
+        // Show notification (helper function)
+        function showNotification(message, type = 'info') {
+            // Create or update notification
+            let notification = document.getElementById('filterNotification');
+            if (!notification) {
+                notification = document.createElement('div');
+                notification.id = 'filterNotification';
+                notification.className = 'alert alert-dismissible fade show position-fixed';
+                notification.style.cssText = 'top: 70px; right: 20px; z-index: 1050; min-width: 250px;';
+                document.body.appendChild(notification);
+            }
+
+            // Set alert type
+            notification.className = `alert alert-${type === 'info' ? 'info' : 'success'} alert-dismissible fade show position-fixed`;
+            notification.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close btn-sm" onclick="this.parentElement.remove()"></button>
+            `;
+
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 3000);
+        }
+
+        // Load posts with competitor filter
+        async function loadPosts(page = 0) {
+            currentPage = page;
+            const competitor = document.getElementById('competitorFilter').value;
+            const sentiment = document.getElementById('sentimentFilter').value;
+            let keyword = document.getElementById('keywordFilter').value;
+            const days = document.getElementById('daysFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+            
+            // If competitor is selected, add those keywords to the search
+            // Now that we have AI categorization, we only add keywords if user explicitly filters
+            if (competitor) {
+                keyword = competitor + (keyword ? ',' + keyword : '');
+            }
+            // Don't add default keywords - let dashboard filter handle it
+            
+            // Always filter competitor dashboard to show competitor-relevant posts
+            let url = `/api/posts?limit=${postsPerPage}&offset=${page * postsPerPage}&days_back=${days}&sort_by=${sortBy}&order=desc&dashboard=competitor`;
+            if (sentiment) url += `&sentiment=${encodeURIComponent(sentiment)}`;
+            if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+            
+            // Build stats URL with same filters
+            let statsUrl = `/api/filtered-stats?dashboard=competitor&days_back=${days}`;
+            if (sentiment) statsUrl += `&sentiment=${encodeURIComponent(sentiment)}`;
+            if (keyword) statsUrl += `&keyword=${encodeURIComponent(keyword)}`;
+            
+            try {
+                // Load posts and stats in parallel
+                const [postsResponse, statsResponse] = await Promise.all([
+                    fetch(url),
+                    fetch(statsUrl)
+                ]);
+                
+                const posts = await postsResponse.json();
+                const stats = await statsResponse.json();
+                
+                // Update stats cards
+                document.getElementById('totalPosts').textContent = (stats.total_posts || 0).toLocaleString();
+                document.getElementById('totalComments').textContent = (stats.total_comments || 0).toLocaleString();
+                
+                // Update average sentiment
+                if (stats.avg_sentiment !== null && stats.avg_sentiment !== undefined) {
+                    let emoji = '😐';
+                    if (stats.avg_sentiment > 60) emoji = '😊';
+                    else if (stats.avg_sentiment < 40) emoji = '😟';
+                    document.getElementById('avgSentiment').innerHTML = `${emoji} ${stats.avg_sentiment}`;
+                } else {
+                    document.getElementById('avgSentiment').innerHTML = '😐 N/A';
+                }
+                
+                displayPosts(posts);
+                updatePagination(posts.length);
+            } catch (error) {
+                console.error('Error loading posts:', error);
+                document.getElementById('postsContainer').innerHTML = 
+                    '<div class="alert alert-danger">Error loading posts. Please try again.</div>';
+            }
+        }
+
+        // Get color gradient for sentiment score
+        function getSentimentGradient(score) {
+            if (score < 40) {
+                return '#dc3545'; // Red for negative
+            } else if (score < 60) {
+                return '#ffc107'; // Yellow/amber for neutral
+            } else {
+                return '#28a745'; // Green for positive
+            }
+        }
+        
+        // Display posts (reusing from index.html)
+        function displayPosts(posts) {
+            const container = document.getElementById('postsContainer');
+            
+            if (posts.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">No competitor discussions found matching your criteria.</div>';
+                document.getElementById('postCount').textContent = '0 posts';
+                return;
+            }
+            
+            document.getElementById('postCount').textContent = `${posts.length} posts`;
+            
+            container.innerHTML = posts.map(post => `
+                <div class="post-item border-bottom pb-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">
+                                <a href="#" onclick="showPostDetail(${post.id}); return false;" class="text-decoration-none">
+                                    ${escapeHtml(post.title)}
+                                </a>
+                            </h5>
+                            <div class="text-muted small d-flex align-items-center">
+                                ${createPlatformBadge(post.platform)}
+                                <span class="me-2"></span>
+                                ${post.author && post.author.toLowerCase() !== 'unknown' ? `<span class="me-2">${escapeHtml(post.author)}</span>` : ''}
+                                <span class="me-2">${formatDate(post.posted_at || post.created_at)}</span>
+                                ${post.sentiment_score !== null && post.sentiment_score !== undefined ? 
+                                    `<span class="sentiment-circle" style="
+                                        display: inline-flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        width: 28px;
+                                        height: 28px;
+                                        border-radius: 50%;
+                                        font-weight: bold;
+                                        font-size: 12px;
+                                        color: white;
+                                        background: ${getSentimentGradient(post.sentiment_score)};
+                                    ">${Math.round(post.sentiment_score)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <a href="${post.url}" target="_blank" class="btn btn-sm btn-post-link" title="View original post">
+                                →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Helper function for sentiment color
+        function getSentimentColor(sentiment) {
+            const s = sentiment ? sentiment.toLowerCase() : '';
+            if (s === 'positive') return 'success';
+            if (s === 'negative') return 'danger';
+            return 'secondary';
+        }
+
+        // Show post detail modal with full AI analysis
+        async function showPostDetail(postId) {
+            const modal = new bootstrap.Modal(document.getElementById('postModal'));
+            modal.show();
+            
+            try {
+                const response = await fetch(`/api/posts/${postId}?include_comments=true&include_analysis=true`);
+                const post = await response.json();
+                
+                document.getElementById('postModalTitle').textContent = post.title || 'Post Details';
+                
+                // Build analysis section
+                let analysisHtml = '';
+                if (post.analysis_results) {
+                    // Try ai_summary first (newer format), then ai_comprehensive
+                    const analysis = post.analysis_results.ai_summary || post.analysis_results.ai_comprehensive;
+                    if (analysis) {
+                        analysisHtml = `
+                            <div class="card mb-3">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0"><i class="fas fa-brain"></i> AI Analysis</h6>
+                                </div>
+                                <div class="card-body">
+                                    ${analysis.summary ? `<p><strong>Summary:</strong> ${escapeHtml(analysis.summary)}</p>` : ''}
+                                    ${analysis.main_issue ? `<p><strong>Main Issue:</strong> ${escapeHtml(analysis.main_issue)}</p>` : ''}
+                                    
+                                    <div class="d-flex flex-wrap gap-2 mb-2">
+                                        ${analysis.sentiment ? `<span class="badge bg-${getSentimentColor(analysis.sentiment)}">${analysis.sentiment}</span>` : ''}
+                                        ${analysis.status ? `<span class="badge bg-${analysis.status === 'resolved' ? 'success' : 'warning'}">${analysis.status}</span>` : ''}
+                                        ${analysis.solved ? `<span class="badge bg-${analysis.solved === 'yes' ? 'success' : 'warning'}">${analysis.solved === 'yes' ? 'Solved' : 'Unsolved'}</span>` : ''}
+                                        ${analysis.urgency ? `<span class="badge bg-${analysis.urgency === 'urgent' || analysis.urgency === 'high' ? 'danger' : 'info'}">${analysis.urgency} urgency</span>` : ''}
+                                        ${analysis.priority ? `<span class="badge bg-${analysis.priority === 'urgent' || analysis.priority === 'high' ? 'danger' : 'info'}">${analysis.priority} priority</span>` : ''}
+                                        ${analysis.category ? `<span class="badge bg-secondary">${analysis.category}</span>` : ''}
+                                        ${analysis.problem_type ? `<span class="badge bg-primary">${analysis.problem_type}</span>` : ''}
+                                        ${analysis.has_solution ? '<span class="badge bg-success">Has Solution</span>' : ''}
+                                    </div>
+                                    
+                                    ${(analysis.microchip_products && analysis.microchip_products.length > 0) || (analysis.products && analysis.products.length > 0) ? `
+                                        <div class="mt-2">
+                                            <strong>Products Mentioned:</strong>
+                                            ${(analysis.microchip_products || analysis.products).map(p => `<span class="badge bg-dark me-1">${escapeHtml(p)}</span>`).join('')}
+                                        </div>
+                                    ` : ''}
+                                    
+                                    ${analysis.competitors_mentioned && analysis.competitors_mentioned.length > 0 ? `
+                                        <div class="mt-2">
+                                            <strong>Competitors Mentioned:</strong>
+                                            ${analysis.competitors_mentioned.map(c => `<span class="badge bg-warning text-dark me-1">${escapeHtml(c)}</span>`).join('')}
+                                        </div>
+                                    ` : ''}
+                                    
+                                    ${analysis.technical_issues && analysis.technical_issues.length > 0 ? `
+                                        <div class="mt-2">
+                                            <strong>Technical Issues:</strong>
+                                            <ul class="mb-0">
+                                                ${analysis.technical_issues.map(issue => `<li>${escapeHtml(issue)}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                    ` : ''}
+                                    
+                                    ${analysis.technical_areas && analysis.technical_areas.length > 0 ? `
+                                        <div class="mt-2">
+                                            <strong>Technical Areas:</strong>
+                                            ${analysis.technical_areas.map(a => `<span class="badge bg-info me-1">${escapeHtml(a)}</span>`).join('')}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                document.getElementById('postModalBody').innerHTML = `
+                    <div class="mb-3 d-flex align-items-center">
+                        ${createPlatformBadge(post.platform || 'Unknown', true)}
+                        <span class="me-2"></span>
+                        ${post.author && post.author !== 'Unknown' ? `<span class="text-muted me-2">by ${escapeHtml(post.author)}</span>` : ''}
+                        <span class="text-muted me-2">${formatDate(post.posted_at || post.created_at)}</span>
+                        ${post.sentiment_score !== null && post.sentiment_score !== undefined ? 
+                            `<span class="sentiment-circle" style="
+                                display: inline-flex;
+                                align-items: center;
+                                justify-content: center;
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 50%;
+                                font-weight: bold;
+                                font-size: 14px;
+                                color: white;
+                                background: ${getSentimentGradient(post.sentiment_score)};
+                            ">${Math.round(post.sentiment_score)}</span>` : ''}
+                    </div>
+                    
+                    ${post.content ? `
+                        <div class="card mb-3">
+                            <div class="card-header" style="cursor: pointer;" onclick="togglePostContent(this)">
+                                <h6 class="mb-0 d-flex align-items-center justify-content-between">
+                                    Content
+                                    <i class="fas fa-chevron-down content-toggle-icon"></i>
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="content-container collapsed" id="postContent">
+                                    <p>${escapeHtml(post.content).replace(/\n/g, '<br>')}</p>
+                                </div>
+                            </div>
+                        </div>
+                    ` : '<div class="alert alert-info mb-3">No content available for this post.</div>'}
+                    
+                    ${analysisHtml}
+                    
+                    ${post.keywords && post.keywords.length > 0 ? `
+                        <div class="mb-3">
+                            <strong>Keywords:</strong>
+                            ${post.keywords.map(kw => `<span class="badge bg-secondary me-1">${kw}</span>`).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    ${post.comments && post.comments.length > 0 ? `
+                        <div class="card mb-3">
+                            <div class="card-header" style="cursor: pointer;" onclick="toggleComments(this)">
+                                <h6 class="mb-0 d-flex align-items-center justify-content-between">
+                                    Comments (${post.comments.length})
+                                    <i class="fas fa-chevron-down content-toggle-icon"></i>
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="comments-container collapsed" id="commentsContainer">
+                                    ${post.comments.map((comment, index) => `
+                                        <div class="comment-item border-bottom pb-2 mb-2">
+                                            <div class="small text-muted">
+                                                <strong>${escapeHtml(comment.author || 'Anonymous')}</strong>
+                                                <span class="ms-2">${formatDate(comment.posted_at || comment.created_at)}</span>
+                                                <span class="ms-2"><i class="fas fa-arrow-up"></i> ${comment.score || 0}</span>
+                                            </div>
+                                            <p class="mb-0 small">${escapeHtml(comment.content || '')}</p>
+                                        </div>
+                                    `).join('')}
+                                    ${post.comments.length > 3 ? `<p class="text-muted small mb-0 mt-2">Showing first 3 of ${post.comments.length} comments. Click header to see all.</p>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="mt-3">
+                        <a href="${post.url}" target="_blank" class="btn btn-primary">
+                            <i class="fas fa-external-link-alt"></i> View Original Post
+                        </a>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading post details:', error);
+                document.getElementById('postModalBody').innerHTML = 
+                    '<div class="alert alert-danger">Error loading post details. Please try again.</div>';
+            }
+        }
+
+        // Update pagination (reusing from index.html)
+        function updatePagination(itemCount) {
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = '';
+            
+            // Previous button
+            const prevLi = document.createElement('li');
+            prevLi.className = `page-item ${currentPage === 0 ? 'disabled' : ''}`;
+            prevLi.innerHTML = `<a class="page-link" href="#" onclick="loadPosts(${currentPage - 1}); return false;">Previous</a>`;
+            pagination.appendChild(prevLi);
+            
+            // Page numbers
+            for (let i = Math.max(0, currentPage - 2); i <= Math.min(currentPage + 2, currentPage + (itemCount === postsPerPage ? 2 : 0)); i++) {
+                const li = document.createElement('li');
+                li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                li.innerHTML = `<a class="page-link" href="#" onclick="loadPosts(${i}); return false;">${i + 1}</a>`;
+                pagination.appendChild(li);
+            }
+            
+            // Next button
+            const nextLi = document.createElement('li');
+            nextLi.className = `page-item ${itemCount < postsPerPage ? 'disabled' : ''}`;
+            nextLi.innerHTML = `<a class="page-link" href="#" onclick="loadPosts(${currentPage + 1}); return false;">Next</a>`;
+            pagination.appendChild(nextLi);
+        }
+
+        // Create platform badge
+        function createPlatformBadge(platform) {
+            return `<span class="badge bg-primary">${platform}</span>`;
+        }
+
+        // Utility functions (reusing from index.html)
+        function escapeHtml(text) {
+            if (!text) return '';
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.toString().replace(/[&<>"']/g, m => map[m]);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Unknown';
+            const date = new Date(dateString);
+            const now = new Date();
+            const diff = (now - date) / 1000; // seconds
+            
+            if (diff < 60) return 'just now';
+            if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+            if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+            
+            return date.toLocaleDateString();
+        }
+
+        // Event handlers
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadPosts(0);
+        });
+
+        // Search functionality
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const query = document.getElementById('searchInput').value;
+            if (query) {
+                document.getElementById('keywordFilter').value = query;
+                loadPosts(0);
+            }
+        });
+
+        // Dark mode functionality
+        function initDarkMode() {
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const darkModeIcon = document.getElementById('darkModeIcon');
+            const htmlElement = document.documentElement;
+            
+            // Check for saved preference or default to light mode
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            htmlElement.setAttribute('data-theme', currentTheme);
+            updateDarkModeIcon(currentTheme);
+            
+            darkModeToggle.addEventListener('click', () => {
+                const theme = htmlElement.getAttribute('data-theme');
+                const newTheme = theme === 'dark' ? 'light' : 'dark';
+                
+                htmlElement.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                updateDarkModeIcon(newTheme);
+            });
+            
+            function updateDarkModeIcon(theme) {
+                darkModeIcon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+        }
+
+        // Toggle post content visibility
+        function togglePostContent(header) {
+            const contentContainer = header.parentElement.querySelector('.content-container');
+            const icon = header.querySelector('.content-toggle-icon');
+
+            contentContainer.classList.toggle('collapsed');
+            icon.classList.toggle('rotated');
+        }
+
+        // Toggle comments visibility
+        function toggleComments(header) {
+            const commentsContainer = header.parentElement.querySelector('.comments-container');
+            const icon = header.querySelector('.content-toggle-icon');
+
+            commentsContainer.classList.toggle('collapsed');
+            icon.classList.toggle('rotated');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initDarkMode();
+            initSentimentChart();
+            loadCompetitorStats();
+            updateSentimentChart();
+            loadPosts();
+        });
+    </script>
+</body>
+</html>

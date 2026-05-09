@@ -1,0 +1,554 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Analysis{% endblock %}
+
+{% block navbar_brand %}Activity Analysis{% endblock %}
+
+{% block content %}
+<style>
+    /* Dark mode styles */
+    [data-theme="dark"] {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] body {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .card {
+        background: #2d2d2d;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .card-header {
+        background: #404040 !important;
+        border-bottom: 1px solid #505050;
+    }
+    
+    [data-theme="dark"] .card-header.bg-primary {
+        background: #0056b3 !important;
+    }
+    
+    [data-theme="dark"] .card-header.bg-success {
+        background: #1e7e34 !important;
+    }
+    
+    [data-theme="dark"] .card-header.bg-info {
+        background: #117a8b !important;
+    }
+    
+    [data-theme="dark"] .card-header.bg-warning {
+        background: #d39e00 !important;
+        color: #212529 !important;
+    }
+    
+    [data-theme="dark"] .card-header.bg-secondary {
+        background: #545454 !important;
+    }
+    
+    [data-theme="dark"] .form-control,
+    [data-theme="dark"] .form-select {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .form-control:focus,
+    [data-theme="dark"] .form-select:focus {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border-color: #0066cc;
+        box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+    }
+    
+    [data-theme="dark"] .form-label {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .btn-primary {
+        background-color: #0056b3;
+        border-color: #004494;
+    }
+    
+    [data-theme="dark"] .btn-primary:hover {
+        background-color: #004494;
+        border-color: #003d80;
+    }
+    
+    [data-theme="dark"] .table {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .table thead th {
+        border-color: #404040;
+        color: #e0e0e0;
+        background-color: #2d2d2d;
+    }
+    
+    [data-theme="dark"] .table td {
+        border-color: #404040;
+    }
+    
+    [data-theme="dark"] .table-striped tbody tr:nth-of-type(odd) {
+        background-color: rgba(255, 255, 255, 0.03);
+    }
+    
+    [data-theme="dark"] .list-group-item {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .badge {
+        opacity: 0.9;
+    }
+    
+    [data-theme="dark"] .text-muted {
+        color: #999 !important;
+    }
+    
+    [data-theme="dark"] .alert {
+        background-color: #3d3d3d;
+        border-color: #505050;
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .alert-info {
+        background-color: #1e3a5f;
+        border-color: #2a4a6f;
+    }
+    
+    [data-theme="dark"] h1, 
+    [data-theme="dark"] h2, 
+    [data-theme="dark"] h3, 
+    [data-theme="dark"] h4, 
+    [data-theme="dark"] h5, 
+    [data-theme="dark"] h6 {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] strong {
+        color: #f0f0f0;
+    }
+    
+    [data-theme="dark"] .progress {
+        background-color: #404040;
+    }
+    
+    [data-theme="dark"] .text-primary {
+        color: #4db8ff !important;
+    }
+    
+    [data-theme="dark"] .text-success {
+        color: #5cb85c !important;
+    }
+    
+    [data-theme="dark"] .text-danger {
+        color: #ff6b6b !important;
+    }
+    
+    [data-theme="dark"] .text-warning {
+        color: #ffc107 !important;
+    }
+    
+    [data-theme="dark"] .text-info {
+        color: #5bc0de !important;
+    }
+    
+    [data-theme="dark"] a {
+        color: #4db8ff;
+    }
+    
+    [data-theme="dark"] a:hover {
+        color: #7bc8ff;
+    }
+    
+    [data-theme="dark"] .activity-item:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+    }
+    
+    [data-theme="dark"] .activity-item {
+        border-bottom-color: #404040;
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <!-- Controls -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label for="timelineDays" class="form-label">Time Range</label>
+                        <select class="form-select" id="timelineDays">
+                            <option value="7" selected>Last 7 days</option>
+                            <option value="14">Last 14 days</option>
+                            <option value="30">Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="timelinePlatform" class="form-label">Platform</label>
+                        <select class="form-select" id="timelinePlatform">
+                            <option value="">All Platforms</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-primary w-100" onclick="updateTimeline()">
+                            <i class="fas fa-sync"></i> Update Analysis
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts -->
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5><i class="fas fa-chart-line"></i> Post Activity</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="postActivityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="fas fa-chart-bar"></i> Engagement Metrics</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="engagementChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5><i class="fas fa-chart-pie"></i> Sentiment Distribution</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="sentimentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-warning text-white">
+                        <h5><i class="fas fa-fire"></i> Trending Topics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="trendingTopics"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Activity Stream -->
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5><i class="fas fa-stream"></i> Recent Activity Stream</h5>
+            </div>
+            <div class="card-body">
+                <div id="activityStream" class="activity-stream"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let postActivityChart, engagementChart, sentimentChart;
+
+// Load platforms
+async function loadPlatforms() {
+    const response = await fetch('/api/platforms');
+    const platforms = await response.json();
+    
+    const select = document.getElementById('timelinePlatform');
+    platforms.forEach(platform => {
+        const option = document.createElement('option');
+        option.value = platform.name;
+        option.textContent = platform.name;
+        select.appendChild(option);
+    });
+}
+
+// Update timeline
+async function updateTimeline() {
+    const days = document.getElementById('timelineDays').value;
+    const platform = document.getElementById('timelinePlatform').value;
+    
+    // Load timeline data
+    let url = `/api/analysis?days=${days}`;
+    if (platform) url += `&platform=${platform}`;
+    
+    const response = await fetch(url);
+    const timelineData = await response.json();
+    
+    // Update post activity chart
+    updatePostActivityChart(timelineData);
+    
+    // Update engagement chart
+    updateEngagementChart(timelineData);
+    
+    // Load and update sentiment distribution
+    await updateSentimentChart(days, platform);
+    
+    // Load trending topics
+    await loadTrendingTopics(platform);
+    
+    // Load activity stream
+    await loadActivityStream(days, platform);
+}
+
+// Update post activity chart
+function updatePostActivityChart(data) {
+    const ctx = document.getElementById('postActivityChart').getContext('2d');
+    
+    if (postActivityChart) {
+        postActivityChart.destroy();
+    }
+    
+    postActivityChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.map(d => d.date),
+            datasets: [{
+                label: 'Posts',
+                data: data.map(d => d.post_count),
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Update engagement chart
+function updateEngagementChart(data) {
+    const ctx = document.getElementById('engagementChart').getContext('2d');
+    
+    if (engagementChart) {
+        engagementChart.destroy();
+    }
+    
+    engagementChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.map(d => d.date),
+            datasets: [
+                {
+                    label: 'Avg Score',
+                    data: data.map(d => d.avg_score),
+                    backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                    borderColor: 'rgb(255, 99, 132)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Avg Comments',
+                    data: data.map(d => d.avg_comments),
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                    borderColor: 'rgb(54, 162, 235)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// Update sentiment chart
+async function updateSentimentChart(days, platform) {
+    const response = await fetch(`/api/stats?days_back=${days}`);
+    const stats = await response.json();
+    
+    const ctx = document.getElementById('sentimentChart').getContext('2d');
+    
+    if (sentimentChart) {
+        sentimentChart.destroy();
+    }
+    
+    const sentimentData = stats.sentiment_distribution;
+    
+    sentimentChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(sentimentData),
+            datasets: [{
+                data: Object.values(sentimentData),
+                backgroundColor: Object.keys(sentimentData).map(key => {
+                    // Map colors based on the actual label
+                    if (key === 'positive') return 'rgba(34, 197, 94, 0.8)';  // green
+                    if (key === 'negative') return 'rgba(239, 68, 68, 0.8)';   // red
+                    if (key === 'neutral') return 'rgba(156, 163, 175, 0.8)';  // gray
+                    return 'rgba(156, 163, 175, 0.8)';  // default gray
+                }),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+// Load trending topics
+async function loadTrendingTopics(platform) {
+    let url = '/api/trending?limit=10';
+    if (platform) url += `&platform=${platform}`;
+    
+    const response = await fetch(url);
+    const topics = await response.json();
+    
+    const container = document.getElementById('trendingTopics');
+    
+    if (topics.length === 0) {
+        container.innerHTML = '<p class="text-muted">No trending topics found.</p>';
+        return;
+    }
+    
+    container.innerHTML = topics.map((topic, index) => `
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+                <span class="badge bg-warning text-dark me-2">#${index + 1}</span>
+                <strong>${escapeHtml(topic.topic)}</strong>
+                ${topic.platform ? `<span class="badge bg-secondary ms-2">${topic.platform}</span>` : ''}
+            </div>
+            <div class="text-end">
+                <span class="badge bg-info">${topic.mention_count} mentions</span>
+                <span class="badge bg-${topic.sentiment_avg > 0 ? 'success' : topic.sentiment_avg < 0 ? 'danger' : 'secondary'}">
+                    ${topic.sentiment_avg ? topic.sentiment_avg.toFixed(2) : 'N/A'}
+                </span>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Load activity stream
+async function loadActivityStream(days, platform) {
+    let url = `/api/posts?days_back=${days}&limit=10&sort_by=posted_at&order=desc`;
+    if (platform) url += `&platform=${platform}`;
+    
+    const response = await fetch(url);
+    const posts = await response.json();
+    
+    const container = document.getElementById('activityStream');
+    
+    if (posts.length === 0) {
+        container.innerHTML = '<p class="text-muted">No recent activity.</p>';
+        return;
+    }
+    
+    container.innerHTML = posts.map(post => `
+        <div class="activity-item">
+            <div class="activity-time">${formatDate(post.posted_at)}</div>
+            <div class="activity-content">
+                <span class="badge bg-primary me-2">${post.platform}</span>
+                <a href="/post/${post.id}" class="text-decoration-none">
+                    ${escapeHtml(post.title)}
+                </a>
+                <div class="small text-muted mt-1">
+                    ${post.author ? `by ${escapeHtml(post.author)}` : ''}
+                    <span class="ms-2"><i class="fas fa-arrow-up"></i> ${post.score}</span>
+                    <span class="ms-2"><i class="fas fa-comments"></i> ${post.comment_count}</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Utility functions
+function escapeHtml(text) {
+    if (!text) return '';
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'Unknown';
+    const date = new Date(dateString);
+    return date.toLocaleString();
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    loadPlatforms();
+    updateTimeline();
+    
+    // Auto-refresh every 5 minutes
+    setInterval(updateTimeline, 5 * 60 * 1000);
+});
+</script>
+
+<style>
+.activity-stream {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.activity-item {
+    display: flex;
+    padding: 10px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.activity-item:hover {
+    background-color: #f8f9fa;
+}
+
+.activity-time {
+    min-width: 150px;
+    color: #6c757d;
+    font-size: 0.9em;
+}
+
+.activity-content {
+    flex-grow: 1;
+}
+</style>
+{% endblock %}

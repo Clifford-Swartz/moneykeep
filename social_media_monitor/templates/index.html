@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Microchip Sentiment Monitor</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Global Chart.js configuration for sentiment colors
+        window.sentimentColors = {
+            positive: 'rgba(34, 197, 94, 0.8)',  // Green for positive
+            negative: 'rgba(239, 68, 68, 0.8)',  // Red for negative  
+            neutral: 'rgba(156, 163, 175, 0.8)'  // Gray for neutral
+        };
+        
+        // Override any chart that uses sentiment data
+        if (typeof Chart !== 'undefined') {
+            Chart.register({
+                id: 'sentimentColorOverride',
+                beforeInit: function(chart) {
+                    if (chart.config.type === 'pie' || chart.config.type === 'doughnut') {
+                        const labels = chart.config.data.labels;
+                        if (labels && labels.some(l => ['positive', 'negative', 'neutral'].includes(l.toLowerCase()))) {
+                            chart.config.data.datasets[0].backgroundColor = labels.map(label => {
+                                const l = label.toLowerCase();
+                                return window.sentimentColors[l] || 'rgba(156, 163, 175, 0.8)';
+                            });
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Variables for theming */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-card: #ffffff;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --text-muted: #999;
+            --border-color: #dee2e6;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --primary-color: #0066cc;
+            --success-color: #198754;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #0dcaf0;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1d29;
+            --bg-secondary: #252837;
+            --bg-card: #2a2d3a;
+            --text-primary: #ffffff;
+            --text-secondary: #b8bcc8;
+            --text-muted: #6c757d;
+            --border-color: #404040;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Base styling with modern font */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            line-height: 1.6;
+        }
+
+        /* Modern card design */
+        .card {
+            background-color: var(--bg-card);
+            border: none;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), #3d8bfd);
+            border-bottom: none;
+            font-weight: 600;
+        }
+
+        /* Stats cards with gradient backgrounds */
+        .stats-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            transform: translate(30px, -30px);
+        }
+
+        .stats-card .card-body {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Dark mode adjustments for Bootstrap components */
+        [data-theme="dark"] .bg-light {
+            background-color: var(--bg-secondary) !important;
+        }
+
+        [data-theme="dark"] .bg-white {
+            background-color: var(--bg-card) !important;
+        }
+
+        [data-theme="dark"] .text-dark {
+            color: var(--text-primary) !important;
+        }
+
+        [data-theme="dark"] .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        [data-theme="dark"] .border {
+            border-color: var(--border-color) !important;
+        }
+
+        [data-theme="dark"] .modal-content {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        [data-theme="dark"] .modal-header {
+            border-bottom-color: var(--border-color);
+        }
+
+        [data-theme="dark"] .modal-footer {
+            border-top-color: var(--border-color);
+        }
+
+        [data-theme="dark"] .form-control,
+        [data-theme="dark"] .form-select {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        [data-theme="dark"] .form-control:focus,
+        [data-theme="dark"] .form-select:focus {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(0, 102, 204, 0.25);
+        }
+        /* Fix layout shift by setting consistent sizing */
+        .post-item {
+            /* Remove any transitions */
+            transition: none !important;
+            /* Ensure consistent box-sizing */
+            box-sizing: border-box !important;
+            /* Set a minimum height to prevent collapse */
+            min-height: 50px;
+            /* Disable any transform or animations */
+            transform: none !important;
+            animation: none !important;
+            /* Ensure padding and margin are stable */
+            padding-top: 0.75rem !important;
+            padding-bottom: 0.75rem !important;
+            margin-bottom: 1rem !important;
+        }
+
+        .post-item * {
+            /* Prevent any child elements from having transitions */
+            transition: none !important;
+            transform: none !important;
+            animation: none !important;
+        }
+
+        /* Override Bootstrap's border-bottom utility */
+        .post-item.border-bottom {
+            border-bottom: 1px solid #dee2e6 !important;
+        }
+
+        /* Ensure links don't cause layout shifts */
+        .post-item a {
+            display: inline-block;
+            text-decoration: none !important;
+            /* Disable ALL hover effects on links */
+            transition: none !important;
+            outline: none !important;
+            border: none !important;
+        }
+
+        /* Completely disable hover state changes */
+        .post-item a:hover,
+        .post-item a:focus,
+        .post-item a:active,
+        .post-item a:visited {
+            text-decoration: none !important;
+            transform: none !important;
+            outline: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            /* Keep the same color to prevent any text reflow */
+            color: inherit !important;
+        }
+
+        /* Also disable Bootstrap button hover effects */
+        .post-item .btn:hover,
+        .post-item .btn:focus,
+        .post-item .btn:active {
+            transform: none !important;
+            box-shadow: none !important;
+            border-color: #0d6efd !important;
+            background-color: transparent !important;
+        }
+
+        .post-item h5 {
+            margin-bottom: 0.25rem !important;
+            line-height: 1.4 !important;
+        }
+
+        /* Lock down the metadata row */
+        .post-item .text-muted.small {
+            line-height: 1.5 !important;
+            min-height: 24px !important;
+        }
+
+        /* Ensure badges have consistent size */
+        .post-item .badge {
+            display: inline-block !important;
+            padding: 0.25em 0.4em !important;
+            font-size: 0.75rem !important;
+            line-height: 1 !important;
+            vertical-align: baseline !important;
+        }
+
+        /* Lock down the button */
+        .post-item .btn {
+            padding: 0.25rem 0.5rem !important;
+            font-size: 0.875rem !important;
+            line-height: 1.5 !important;
+            border-radius: 0.2rem !important;
+        }
+        
+        /* Custom post link button styling */
+        .btn-post-link {
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-post-link:hover {
+            color: #495057;
+            background: rgba(108, 117, 125, 0.1);
+            border-color: #adb5bd;
+        }
+        
+        /* Dark mode styling for post link button */
+        [data-theme="dark"] .btn-post-link {
+            color: #9ca3af;
+            border-color: #4b5563;
+        }
+        
+        [data-theme="dark"] .btn-post-link:hover {
+            color: #d1d5db;
+            background: rgba(156, 163, 175, 0.1);
+            border-color: #6b7280;
+        }
+        
+        /* Slide-out drawer styles */
+        .nav-drawer {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 2px 0 20px rgba(0, 0, 0, 0.3);
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1050;
+        }
+        
+        .nav-drawer.open {
+            left: 0;
+        }
+        
+        .nav-drawer-header {
+            padding: 25px 20px;
+            background-color: rgba(0, 0, 0, 0.1);
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .nav-drawer-header h4 {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+        
+        .nav-drawer-body {
+            padding: 20px 0;
+        }
+        
+        .nav-drawer-item {
+            padding: 15px 20px;
+            margin: 5px 10px;
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .nav-drawer-item:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: white;
+            text-decoration: none;
+            transform: translateX(5px);
+        }
+        
+        .nav-drawer-item.active {
+            background-color: rgba(255, 255, 255, 0.25);
+            color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Collapsible content styles */
+        .content-body {
+            transition: max-height 0.3s ease-in-out;
+        }
+
+        .content-body.expanded {
+            max-height: none !important;
+        }
+
+        .content-body.expanded .content-fade {
+            display: none;
+        }
+
+        .content-toggle-icon {
+            transition: transform 0.3s ease;
+        }
+
+        .content-toggle-icon.rotated {
+            transform: rotate(180deg);
+        }
+
+        /* Collapsible comments styles */
+        .comments-body {
+            transition: max-height 0.3s ease-in-out;
+        }
+
+        .comments-body.expanded {
+            max-height: 400px !important;
+        }
+
+        .comments-body.expanded .all-comments {
+            display: block !important;
+        }
+
+        .comments-body.expanded .comments-fade {
+            display: none !important;
+        }
+
+        .comments-toggle-icon {
+            transition: transform 0.3s ease;
+        }
+
+        .comments-toggle-icon.rotated {
+            transform: rotate(180deg);
+        }
+
+        /* Dark mode support for fades */
+        [data-theme="dark"] .content-fade,
+        [data-theme="dark"] .comments-fade {
+            background: linear-gradient(to bottom, transparent, #212529) !important;
+        }
+
+        /* Enhanced Modal Styling */
+        .modal-content {
+            border-radius: 15px !important;
+            border: none;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom: none;
+            border-radius: 15px 15px 0 0;
+            padding: 1.25rem 1.5rem;
+        }
+
+        .modal-header .btn-close {
+            filter: brightness(0) invert(1);
+            opacity: 0.8;
+        }
+
+        .modal-header .btn-close:hover {
+            opacity: 1;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        /* Card styling within modal */
+        .modal-body .card {
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .modal-body .card:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-body .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            font-weight: 600;
+        }
+
+        /* Dark mode modal styling */
+        [data-theme="dark"] .modal-content {
+            background-color: #212529;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        [data-theme="dark"] .modal-header {
+            background: linear-gradient(135deg, #4a5bcc 0%, #5d3a84 100%);
+        }
+
+        [data-theme="dark"] .modal-body .card {
+            background-color: #2b2f33;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-theme="dark"] .modal-body .card-header {
+            background-color: #343a40;
+            border-bottom-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-drawer-item i {
+            margin-right: 15px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 1049;
+        }
+        
+        .drawer-overlay.show {
+            display: block;
+        }
+        
+        .hamburger-menu {
+            cursor: pointer;
+            margin-right: 15px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hamburger-menu:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .hamburger-menu:active {
+            transform: translateY(0);
+        }
+        
+        .hamburger-icon {
+            width: 20px;
+            height: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .hamburger-icon span {
+            display: block;
+            height: 2px;
+            width: 100%;
+            background-color: white;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .keyword-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.5rem;
+        }
+        .keyword-cloud .keyword-tag {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .keyword-cloud .keyword-tag:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .keyword-cloud .keyword-tag.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
+            font-weight: 600;
+        }
+        [data-theme="dark"] .keyword-cloud .keyword-tag.active {
+            background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+        }
+        .keyword-cloud .keyword-tag.size-large {
+            font-size: 1.1rem;
+            padding: 0.5rem 1rem;
+        }
+        .keyword-cloud .keyword-tag.size-medium {
+            font-size: 1rem;
+        }
+        [data-theme="dark"] .keyword-cloud .keyword-tag {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        pre {
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 0.8em;
+        }
+
+        /* Fade-in animation */
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Platform logo styles for automatic resizing */
+        .platform-logo {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;  /* Maintains aspect ratio */
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        /* Larger version for modal */
+        .platform-logo-large {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        /* Badge with logo styles */
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25em 0.6em;
+        }
+
+        /* Responsive improvements */
+        @media (max-width: 768px) {
+            .navbar-brand {
+                font-size: 1rem;
+            }
+            
+            .stats-card h2 {
+                font-size: 1.5rem;
+            }
+            
+            .stats-card h5 {
+                font-size: 0.9rem;
+            }
+            
+            /* Stack filters on mobile */
+            .row.mt-4 {
+                flex-direction: column-reverse;
+            }
+            
+            .col-md-3 {
+                margin-bottom: 1rem;
+            }
+            
+            /* Improve post item layout on mobile */
+            .post-item .d-flex {
+                flex-direction: column;
+                align-items: flex-start !important;
+            }
+            
+            .post-item .ms-3 {
+                margin-left: 0 !important;
+                margin-top: 0.5rem;
+                width: 100%;
+            }
+            
+            /* Full width search on mobile */
+            #searchForm {
+                width: 100%;
+                margin-top: 0.5rem;
+            }
+        }
+        
+        /* Enhanced search bar styling */
+        #searchForm {
+            transition: all 0.2s ease;
+        }
+        
+        #searchForm .form-control {
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        #searchForm .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        #searchForm .form-control:focus {
+            border-color: rgba(255, 255, 255, 0.5);
+            background-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+        
+        #searchForm .btn {
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+        }
+        
+        #searchForm .btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        #searchForm .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Skeleton loader animation */
+        .skeleton {
+            background: linear-gradient(90deg, 
+                var(--bg-secondary) 25%, 
+                var(--bg-primary) 50%, 
+                var(--bg-secondary) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .post-skeleton {
+            height: 100px;
+            margin-bottom: 1rem;
+        }
+
+        /* Improved button interactions */
+        .btn {
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Enhanced sentiment circle visualization */
+        .sentiment-circle-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sentiment-progress {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--sentiment-color) calc(var(--progress) * 1%),
+                var(--bg-secondary) calc(var(--progress) * 1%)
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .sentiment-progress::before {
+            content: '';
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            z-index: 0;
+        }
+
+        .sentiment-progress span {
+            position: relative;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Drawer -->
+    <div class="nav-drawer" id="navDrawer">
+        <div class="nav-drawer-header">
+            <h4>Navigation</h4>
+        </div>
+        <div class="nav-drawer-body">
+            <a href="/" class="nav-drawer-item active" id="dashboardLink">
+                <i class="fas fa-home"></i>
+                Dashboard
+            </a>
+            <a href="/analysis" class="nav-drawer-item" id="analysisLink">
+                <i class="fas fa-brain"></i>
+                Analysis
+            </a>
+            <a href="/competitor" class="nav-drawer-item" id="competitorLink">
+                <i class="fas fa-chart-bar"></i>
+                Competitor
+            </a>
+            <a href="/inventory" class="nav-drawer-item" id="inventoryLink">
+                <i class="fas fa-box"></i>
+                Competitor Inventory
+            </a>
+            <a href="/competitive-landscape" class="nav-drawer-item" id="competitiveLandscapeLink">
+                <i class="fas fa-chess-board"></i>
+                Competitive Landscape
+            </a>
+        </div>
+    </div>
+    
+    <!-- Drawer Overlay -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <div class="hamburger-menu" onclick="toggleDrawer()">
+                <div class="hamburger-icon">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+            <a class="navbar-brand" href="/">
+                Microchip Sentiment Monitor
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Search Bar (centered) -->
+                <form class="d-flex mx-auto" id="searchForm" style="max-width: 400px;">
+                    <input class="form-control me-2" type="search" placeholder="Search posts..." id="searchInput">
+                    <button class="btn btn-outline-light" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+                
+                <!-- Dark mode toggle (right side) -->
+                <button class="btn btn-link text-white ms-auto" id="darkModeToggle" title="Toggle dark mode">
+                    <i class="fas fa-moon" id="darkModeIcon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="container-fluid mt-4">
+        <div class="row">
+            <!-- Stats Cards -->
+            <div class="col-12">
+                <!-- Dashboard title removed for generic use -->
+                <div class="row" id="statsCards">
+                    <div class="col-md-4 mb-3">
+                        <div class="card text-white fade-in stats-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <div class="card-body">
+                                <h5 class="card-title"><i class="fas fa-file-alt"></i> Total Posts</h5>
+                                <h2 class="card-text" id="totalPosts">-</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card text-white fade-in stats-card" style="background: linear-gradient(135deg, #0cebeb 0%, #20e3b2 50%, #29ffc6 100%);">
+                            <div class="card-body">
+                                <h5 class="card-title"><i class="fas fa-comments"></i> Comments</h5>
+                                <h2 class="card-text" id="totalComments">-</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card text-white fade-in stats-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                            <div class="card-body">
+                                <h5 class="card-title"><i class="fas fa-smile"></i> Avg. Sentiment</h5>
+                                <h2 class="card-text" id="avgSentiment">-</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <!-- Filters -->
+            <div class="col-md-3">
+                <div class="card fade-in">
+                    <div class="card-header bg-primary text-white">
+                        <h5><i class="fas fa-filter"></i> Filters</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="filterForm">
+                            <div class="mb-3">
+                                <label for="platformFilter" class="form-label">Platform</label>
+                                <select class="form-select" id="platformFilter">
+                                    <option value="">All Platforms</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="sentimentFilter" class="form-label">Sentiment</label>
+                                <select class="form-select" id="sentimentFilter">
+                                    <option value="">All Sentiments</option>
+                                    <option value="positive">Positive</option>
+                                    <option value="neutral">Neutral</option>
+                                    <option value="negative">Negative</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="keywordFilter" class="form-label">Keyword</label>
+                                <input type="text" class="form-control" id="keywordFilter" placeholder="e.g., arduino, esp32">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="daysFilter" class="form-label">Time Range</label>
+                                <select class="form-select" id="daysFilter">
+                                    <option value="1">Last 24 hours</option>
+                                    <option value="7" selected>Last 7 days</option>
+                                    <option value="30">Last 30 days</option>
+                                    <option value="90">Last 90 days</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="sortBy" class="form-label">Sort By</label>
+                                <select class="form-select" id="sortBy">
+                                    <option value="posted_at">Date</option>
+                                    <option value="comment_count">Comments</option>
+                                </select>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-sync"></i> Apply Filters
+                                </button>
+                                <button type="button" class="btn btn-primary" onclick="clearAllFilters()">
+                                    <i class="fas fa-times-circle"></i> Clear All Filters
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Top Keywords -->
+                <div class="card mt-3 fade-in">
+                    <div class="card-header bg-secondary text-white">
+                        <h5><i class="fas fa-tags"></i> Top Keywords</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="keywordsList" class="keyword-cloud"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Posts List -->
+            <div class="col-md-9">
+                <div class="card fade-in">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-list"></i> Recent Posts</h5>
+                        <span id="postCount" class="badge bg-light text-dark">0 posts</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="postsContainer" class="posts-list">
+                            <div class="text-center py-5">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <nav aria-label="Posts pagination" class="mt-3">
+                            <ul class="pagination justify-content-center" id="pagination"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-light text-center text-lg-start mt-5">
+        <div class="text-center p-3 bg-primary text-white">
+            <!-- Footer branding removed for generic use -->
+            <span class="ms-3">
+                <i class="fas fa-database"></i> 
+                <span id="statsFooter">Loading...</span>
+            </span>
+        </div>
+    </footer>
+    
+    <!-- Post Detail Modal -->
+    <div class="modal fade" id="postModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="postModalTitle">Post Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="postModalBody">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <script>
+        let currentPage = 0;
+        const postsPerPage = 20;
+
+        // Load platforms for filter
+        async function loadPlatforms() {
+            try {
+                const response = await fetch('/api/platforms');
+                const platforms = await response.json();
+                
+                const select = document.getElementById('platformFilter');
+                platforms.forEach(platform => {
+                    const option = document.createElement('option');
+                    option.value = platform.name;
+                    option.textContent = platform.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading platforms:', error);
+            }
+        }
+
+        // Navigation drawer functions
+        function toggleDrawer() {
+            const drawer = document.getElementById('navDrawer');
+            const overlay = document.getElementById('drawerOverlay');
+            drawer.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+        
+        function closeDrawer() {
+            const drawer = document.getElementById('navDrawer');
+            const overlay = document.getElementById('drawerOverlay');
+            drawer.classList.remove('open');
+            overlay.classList.remove('show');
+        }
+
+        // Toggle post content expansion
+        function togglePostContent(header) {
+            const cardBody = header.nextElementSibling;
+            const icon = header.querySelector('.content-toggle-icon');
+
+            cardBody.classList.toggle('expanded');
+            icon.classList.toggle('rotated');
+        }
+
+        // Toggle post comments expansion
+        function togglePostComments(header) {
+            const cardBody = header.nextElementSibling;
+            const icon = header.querySelector('.comments-toggle-icon');
+
+            cardBody.classList.toggle('expanded');
+            icon.classList.toggle('rotated');
+        }
+        
+        // Load statistics
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats?days_back=7');
+                const stats = await response.json();
+                
+                document.getElementById('totalPosts').textContent = (stats.total_posts || 0).toLocaleString();
+                document.getElementById('totalComments').textContent = (stats.total_comments || 0).toLocaleString();
+                
+                // Update footer
+                document.getElementById('statsFooter').textContent =
+                    `${stats.total_posts || 0} posts | ${stats.total_comments || 0} comments`;
+                
+                // Update average sentiment
+                if (stats.avg_sentiment !== null && stats.avg_sentiment !== undefined) {
+                    const sentiment = stats.avg_sentiment;
+                    let emoji = '';
+                    if (sentiment >= 60) {
+                        emoji = '😊 ';
+                    } else if (sentiment >= 40) {
+                        emoji = '😐 ';
+                    } else {
+                        emoji = '😔 ';
+                    }
+                    document.getElementById('avgSentiment').textContent = emoji + sentiment.toFixed(1);
+                } else {
+                    document.getElementById('avgSentiment').textContent = 'N/A';
+                }
+                
+                // Display top keywords
+                if (stats.top_keywords) {
+                    displayKeywords(stats.top_keywords);
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // Store keywords globally for access in event handlers
+        let currentKeywords = [];
+
+        // Display keywords as cloud
+        function displayKeywords(keywords) {
+            currentKeywords = keywords;
+            const container = document.getElementById('keywordsList');
+            container.innerHTML = '';
+            
+            if (!keywords || keywords.length === 0) {
+                container.innerHTML = '<p class="text-muted small">No trending topics found</p>';
+                return;
+            }
+            
+            // Find max frequency for sizing
+            const maxFreq = Math.max(...keywords.map(k => k.frequency || 1));
+            
+            keywords.slice(0, 12).forEach((kw, index) => {
+                const span = document.createElement('span');
+                
+                // Determine size class based on frequency
+                let sizeClass = '';
+                const freqRatio = kw.frequency / maxFreq;
+                if (index < 3 || freqRatio > 0.7) {
+                    sizeClass = 'size-large';
+                } else if (freqRatio > 0.4) {
+                    sizeClass = 'size-medium';
+                }
+                
+                // Check if this keyword is currently active
+                const currentKeyword = document.getElementById('keywordFilter').value;
+                const isActive = currentKeyword && currentKeyword.toLowerCase() === kw.keyword.toLowerCase();
+
+                span.className = `keyword-tag ${sizeClass} ${isActive ? 'active' : ''}`;
+                span.textContent = kw.keyword;
+                span.title = `${kw.frequency} mentions${isActive ? ' (click to clear)' : ''}`;
+                span.style.cursor = 'pointer';
+                span.onclick = () => {
+                    const filterInput = document.getElementById('keywordFilter');
+                    const currentValue = filterInput.value;
+
+                    // Toggle behavior: clear if clicking the same keyword, otherwise set new keyword
+                    if (currentValue && currentValue.toLowerCase() === kw.keyword.toLowerCase()) {
+                        filterInput.value = '';  // Clear the filter
+                    } else {
+                        filterInput.value = kw.keyword;  // Set new filter
+                    }
+
+                    loadPosts();
+                    // Update keyword display to reflect the change
+                    displayKeywords(currentKeywords);
+                };
+                container.appendChild(span);
+            });
+        }
+        
+        // Load keywords from API - now using stats endpoint for better keywords
+        async function loadKeywords() {
+            // Keywords are already loaded from stats, no need for separate call
+            // This function is kept for compatibility but does nothing
+            return;
+        }
+
+        // Clear all filters and reload posts
+        function clearAllFilters() {
+            // Reset all filter inputs
+            document.getElementById('platformFilter').value = '';
+            document.getElementById('sentimentFilter').value = '';
+            document.getElementById('keywordFilter').value = '';
+            document.getElementById('daysFilter').value = '7';  // Reset to default
+            document.getElementById('sortBy').value = 'posted_at';  // Reset to default
+
+            // Reset search input if it exists
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.value = '';
+            }
+
+            // Reload posts with cleared filters
+            loadPosts(0);
+
+            // Update keyword display to remove active state
+            displayKeywords(currentKeywords);
+
+            // Optional: Show a brief notification
+            showNotification('All filters cleared', 'info');
+        }
+
+        // Show notification (helper function)
+        function showNotification(message, type = 'info') {
+            // Create or update notification
+            let notification = document.getElementById('filterNotification');
+            if (!notification) {
+                notification = document.createElement('div');
+                notification.id = 'filterNotification';
+                notification.className = 'alert alert-dismissible fade show position-fixed';
+                notification.style.cssText = 'top: 70px; right: 20px; z-index: 1050; min-width: 250px;';
+                document.body.appendChild(notification);
+            }
+
+            // Set alert type
+            notification.className = `alert alert-${type === 'info' ? 'info' : 'success'} alert-dismissible fade show position-fixed`;
+            notification.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close btn-sm" onclick="this.parentElement.remove()"></button>
+            `;
+
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 3000);
+        }
+
+        // Load posts
+        async function loadPosts(page = 0) {
+            currentPage = page;
+            const platform = document.getElementById('platformFilter').value;
+            const sentiment = document.getElementById('sentimentFilter').value;
+            const keyword = document.getElementById('keywordFilter').value;
+            const days = document.getElementById('daysFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+            
+            // Always filter main dashboard to show Microchip-relevant posts
+            let url = `/api/posts?limit=${postsPerPage}&offset=${page * postsPerPage}&days_back=${days}&sort_by=${sortBy}&order=desc&dashboard=microchip`;
+            if (platform) url += `&platform=${encodeURIComponent(platform)}`;
+            if (sentiment) url += `&sentiment=${encodeURIComponent(sentiment)}`;
+            if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+            
+            // Build stats URL with same filters
+            let statsUrl = `/api/filtered-stats?dashboard=microchip&days_back=${days}`;
+            if (platform) statsUrl += `&platform=${encodeURIComponent(platform)}`;
+            if (sentiment) statsUrl += `&sentiment=${encodeURIComponent(sentiment)}`;
+            if (keyword) statsUrl += `&keyword=${encodeURIComponent(keyword)}`;
+            
+            try {
+                // Load posts and stats in parallel
+                const [postsResponse, statsResponse] = await Promise.all([
+                    fetch(url),
+                    fetch(statsUrl)
+                ]);
+                
+                const posts = await postsResponse.json();
+                const stats = await statsResponse.json();
+                
+                // Update stats cards
+                document.getElementById('totalPosts').textContent = (stats.total_posts || 0).toLocaleString();
+                document.getElementById('totalComments').textContent = (stats.total_comments || 0).toLocaleString();
+                
+                // Update average sentiment
+                if (stats.avg_sentiment !== null && stats.avg_sentiment !== undefined) {
+                    let emoji = '😐';
+                    if (stats.avg_sentiment > 60) emoji = '😊';
+                    else if (stats.avg_sentiment < 40) emoji = '😟';
+                    document.getElementById('avgSentiment').innerHTML = `${emoji} ${stats.avg_sentiment}`;
+                } else {
+                    document.getElementById('avgSentiment').innerHTML = '😐 N/A';
+                }
+                
+                displayPosts(posts);
+                updatePagination(posts.length);
+            } catch (error) {
+                console.error('Error loading posts:', error);
+                document.getElementById('postsContainer').innerHTML = 
+                    '<div class="alert alert-danger">Error loading posts. Please try again.</div>';
+            }
+        }
+
+        // Get color gradient for sentiment score
+        function getSentimentGradient(score) {
+            if (score < 40) {
+                // Red for negative
+                return '#dc3545';
+            } else if (score < 60) {
+                // Yellow/amber for neutral
+                return '#ffc107';
+            } else {
+                // Green for positive
+                return '#28a745';
+            }
+        }
+        
+        // Display posts
+        function displayPosts(posts) {
+            const container = document.getElementById('postsContainer');
+            
+            if (posts.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">No posts found matching your criteria.</div>';
+                document.getElementById('postCount').textContent = '0 posts';
+                return;
+            }
+            
+            document.getElementById('postCount').textContent = `${posts.length} posts`;
+            
+            container.innerHTML = posts.map(post => `
+                <div class="post-item border-bottom pb-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">
+                                <a href="#" onclick="showPostDetail(${post.id}); return false;" class="text-decoration-none">
+                                    ${escapeHtml(post.title)}
+                                </a>
+                            </h5>
+                            <div class="text-muted small d-flex align-items-center">
+                                ${createPlatformBadge(post.platform)}
+                                <span class="me-2"></span>
+                                ${post.author && post.author.toLowerCase() !== 'unknown' ? `<span class="me-2">${escapeHtml(post.author)}</span>` : ''}
+                                <span class="me-2">${formatDate(post.posted_at || post.created_at)}</span>
+                                ${post.sentiment_score !== null && post.sentiment_score !== undefined ? 
+                                    `<span class="sentiment-circle" style="
+                                        display: inline-flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        width: 28px;
+                                        height: 28px;
+                                        border-radius: 50%;
+                                        font-weight: bold;
+                                        font-size: 12px;
+                                        color: white;
+                                        background: ${getSentimentGradient(post.sentiment_score)};
+                                    ">${Math.round(post.sentiment_score)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <a href="${post.url}" target="_blank" class="btn btn-sm btn-post-link" title="View original post">
+                                →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Show post detail modal
+        async function showPostDetail(postId) {
+            const modal = new bootstrap.Modal(document.getElementById('postModal'));
+            modal.show();
+            
+            try {
+                const response = await fetch(`/api/posts/${postId}?include_comments=true&include_analysis=true`);
+                const post = await response.json();
+                
+                document.getElementById('postModalTitle').textContent = post.title || 'Post Details';
+                
+                // Build analysis section
+                let analysisHtml = '';
+                if (post.analysis_results) {
+                    // Try ai_summary first (newer format), then ai_comprehensive
+                    const analysis = post.analysis_results.ai_summary || post.analysis_results.ai_comprehensive;
+                    if (analysis) {
+                        analysisHtml = `
+                            <div class="card mb-3">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0"><i class="fas fa-brain"></i> AI Analysis</h6>
+                                </div>
+                                <div class="card-body">
+                                    ${analysis.summary ? `<p><strong>Summary:</strong> ${escapeHtml(analysis.summary)}</p>` : ''}
+                                    ${analysis.main_issue ? `<p><strong>Main Issue:</strong> ${escapeHtml(analysis.main_issue)}</p>` : ''}
+                                    
+                                    <div class="d-flex flex-wrap gap-2 mb-2">
+                                        ${analysis.sentiment ? `<span class="badge bg-${getSentimentColor(analysis.sentiment)}">${analysis.sentiment}</span>` : ''}
+                                        ${analysis.status ? `<span class="badge bg-${analysis.status === 'resolved' ? 'success' : 'warning'}">${analysis.status}</span>` : ''}
+                                        ${analysis.solved ? `<span class="badge bg-${analysis.solved === 'yes' ? 'success' : 'warning'}">${analysis.solved === 'yes' ? 'Solved' : 'Unsolved'}</span>` : ''}
+                                        ${analysis.urgency ? `<span class="badge bg-${analysis.urgency === 'urgent' || analysis.urgency === 'high' ? 'danger' : 'info'}">${analysis.urgency} urgency</span>` : ''}
+                                        ${analysis.priority ? `<span class="badge bg-${analysis.priority === 'urgent' || analysis.priority === 'high' ? 'danger' : 'info'}">${analysis.priority} priority</span>` : ''}
+                                        ${analysis.category ? `<span class="badge bg-secondary">${analysis.category}</span>` : ''}
+                                        ${analysis.problem_type ? `<span class="badge bg-primary">${analysis.problem_type}</span>` : ''}
+                                        ${analysis.has_solution ? '<span class="badge bg-success">Has Solution</span>' : ''}
+                                    </div>
+                                    
+                                    ${(analysis.microchip_products && analysis.microchip_products.length > 0) || (analysis.products && analysis.products.length > 0) ? `
+                                        <div class="mt-2">
+                                            <strong>Products Mentioned:</strong>
+                                            ${(analysis.microchip_products || analysis.products).map(p => `<span class="badge bg-dark me-1">${escapeHtml(p)}</span>`).join('')}
+                                        </div>
+                                    ` : ''}
+                                    
+                                    ${analysis.technical_issues && analysis.technical_issues.length > 0 ? `
+                                        <div class="mt-2">
+                                            <strong>Technical Issues:</strong>
+                                            <ul class="mb-0">
+                                                ${analysis.technical_issues.map(issue => `<li>${escapeHtml(issue)}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                    ` : ''}
+                                    
+                                    ${analysis.technical_areas && analysis.technical_areas.length > 0 ? `
+                                        <div class="mt-2">
+                                            <strong>Technical Areas:</strong>
+                                            ${analysis.technical_areas.map(a => `<span class="badge bg-info me-1">${escapeHtml(a)}</span>`).join('')}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                document.getElementById('postModalBody').innerHTML = `
+                    <div class="mb-3 d-flex align-items-center">
+                        ${createPlatformBadge(post.platform || 'Unknown', true)}
+                        <span class="me-2"></span>
+                        ${post.author && post.author !== 'Unknown' ? `<span class="text-muted me-2">by ${escapeHtml(post.author)}</span>` : ''}
+                        <span class="text-muted me-2">${formatDate(post.posted_at || post.created_at)}</span>
+                        ${post.sentiment_score !== null && post.sentiment_score !== undefined ? 
+                            `<span class="sentiment-circle" style="
+                                display: inline-flex;
+                                align-items: center;
+                                justify-content: center;
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 50%;
+                                font-weight: bold;
+                                font-size: 14px;
+                                color: white;
+                                background: ${getSentimentGradient(post.sentiment_score)};
+                            ">${Math.round(post.sentiment_score)}</span>` : ''}
+                    </div>
+                    
+                    ${post.content ? `
+                        <div class="card mb-3">
+                            <div class="card-header" style="cursor: pointer;" onclick="togglePostContent(this)">
+                                <h6 class="mb-0 d-flex align-items-center justify-content-between">
+                                    Content
+                                    <i class="fas fa-chevron-down content-toggle-icon"></i>
+                                </h6>
+                            </div>
+                            <div class="card-body content-body" style="max-height: 150px; overflow: hidden; position: relative;">
+                                <p>${escapeHtml(post.content).replace(/\n/g, '<br>')}</p>
+                                <div class="content-fade" style="position: absolute; bottom: 0; left: 0; right: 0; height: 50px; background: linear-gradient(to bottom, transparent, white);"></div>
+                            </div>
+                        </div>
+                    ` : '<div class="alert alert-info mb-3">No content available for this post.</div>'}
+                    
+                    ${analysisHtml}
+                    
+                    ${post.keywords && post.keywords.length > 0 ? `
+                        <div class="mb-3">
+                            <strong>Keywords:</strong>
+                            ${post.keywords.map(kw => `<span class="badge bg-secondary me-1">${kw}</span>`).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    ${post.comments && post.comments.length > 0 ? `
+                        <div class="card mb-3">
+                            <div class="card-header" style="cursor: pointer;" onclick="togglePostComments(this)">
+                                <h6 class="mb-0 d-flex align-items-center justify-content-between">
+                                    Comments (${post.comments.length})
+                                    <i class="fas fa-chevron-down comments-toggle-icon"></i>
+                                </h6>
+                            </div>
+                            <div class="card-body comments-body" style="max-height: 200px; overflow-y: auto; overflow-x: hidden; position: relative;">
+                                ${post.comments.slice(0, 3).map((comment, index) => `
+                                    <div class="${index < 2 ? 'border-bottom' : ''} pb-2 mb-2">
+                                        <div class="small text-muted">
+                                            <strong>${escapeHtml(comment.author || 'Anonymous')}</strong>
+                                            <span class="ms-2">${formatDate(comment.posted_at || comment.created_at)}</span>
+                                            <span class="ms-2"><i class="fas fa-arrow-up"></i> ${comment.score || 0}</span>
+                                        </div>
+                                        <p class="mb-0 small">${escapeHtml(comment.content || '')}</p>
+                                    </div>
+                                `).join('')}
+                                <div class="all-comments" style="display: none;">
+                                    ${post.comments.slice(3).map(comment => `
+                                        <div class="border-bottom pb-2 mb-2">
+                                            <div class="small text-muted">
+                                                <strong>${escapeHtml(comment.author || 'Anonymous')}</strong>
+                                                <span class="ms-2">${formatDate(comment.posted_at || comment.created_at)}</span>
+                                                <span class="ms-2"><i class="fas fa-arrow-up"></i> ${comment.score || 0}</span>
+                                            </div>
+                                            <p class="mb-0 small">${escapeHtml(comment.content || '')}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                ${post.comments.length > 3 ? '<div class="comments-fade" style="position: absolute; bottom: 0; left: 0; right: 0; height: 40px; background: linear-gradient(to bottom, transparent, white); pointer-events: none;"></div>' : ''}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="mt-3">
+                        <a href="${post.url}" target="_blank" class="btn btn-primary">
+                            <i class="fas fa-external-link-alt"></i> View Original Post
+                        </a>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading post details:', error);
+                document.getElementById('postModalBody').innerHTML = 
+                    '<div class="alert alert-danger">Error loading post details. Please try again.</div>';
+            }
+        }
+
+        // Update pagination
+        function updatePagination(itemCount) {
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = '';
+
+            // Previous button
+            const prevLi = document.createElement('li');
+            prevLi.className = `page-item ${currentPage === 0 ? 'disabled' : ''}`;
+            prevLi.innerHTML = `<a class="page-link" href="#" onclick="loadPosts(${currentPage - 1}); return false;">Previous</a>`;
+            pagination.appendChild(prevLi);
+
+            // Page numbers
+            // Calculate the last page we know exists
+            const hasMorePages = itemCount === postsPerPage;
+            const maxKnownPage = hasMorePages ? currentPage + 1 : currentPage;
+
+            // Show pages from start to current, plus one more if current page is full
+            const startPage = Math.max(0, currentPage - 2);
+            const endPage = Math.min(maxKnownPage, currentPage + (hasMorePages ? 1 : 0));
+
+            for (let i = startPage; i <= endPage; i++) {
+                const li = document.createElement('li');
+                li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                li.innerHTML = `<a class="page-link" href="#" onclick="loadPosts(${i}); return false;">${i + 1}</a>`;
+                pagination.appendChild(li);
+            }
+
+            // Next button
+            const nextLi = document.createElement('li');
+            nextLi.className = `page-item ${!hasMorePages ? 'disabled' : ''}`;
+            nextLi.innerHTML = `<a class="page-link" href="#" onclick="loadPosts(${currentPage + 1}); return false;">Next</a>`;
+            pagination.appendChild(nextLi);
+        }
+
+        // Get platform icon path
+        function getPlatformIcon(platform) {
+            if (!platform) return null;
+            
+            // Map platform names to image files
+            const platformMap = {
+                'AVR Freaks': 'avrfreaks.png',
+                'Microchip Forum': 'microchip.png',
+                'EEVblog Forum': 'eevblog.png',
+                'All About Circuits': 'allaboutcircuits.png',
+                // Add more mappings as needed
+            };
+            
+            const filename = platformMap[platform];
+            if (filename) {
+                return `/static/images/platforms/${filename}`;
+            }
+            
+            // Return default icon if platform not mapped
+            return '/static/images/platforms/default.png';
+        }
+
+        // Create platform badge with logo
+        function createPlatformBadge(platform, isLarge = false) {
+            const iconPath = getPlatformIcon(platform);
+            const sizeClass = isLarge ? 'platform-logo-large' : 'platform-logo';
+            
+            if (iconPath) {
+                return `<span class="badge bg-primary platform-badge">
+                    <img src="${iconPath}" alt="${platform}" class="${sizeClass}" onerror="this.style.display='none'">
+                    ${platform}
+                </span>`;
+            }
+            
+            // Fallback to text-only badge if no icon
+            return `<span class="badge bg-primary">${platform}</span>`;
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            if (!text) return '';
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.toString().replace(/[&<>"']/g, m => map[m]);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Unknown';
+            const date = new Date(dateString);
+            const now = new Date();
+            const diff = (now - date) / 1000; // seconds
+            
+            if (diff < 60) return 'just now';
+            if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+            if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+            
+            return date.toLocaleDateString();
+        }
+
+        function getSentimentColor(sentiment) {
+            switch(sentiment) {
+                case 'positive': return 'success';
+                case 'negative': return 'danger';
+                case 'neutral': return 'secondary';
+                default: return 'light';
+            }
+        }
+
+        // Event handlers
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadPosts(0);
+        });
+
+        // Search functionality
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const query = document.getElementById('searchInput').value;
+            if (query) {
+                document.getElementById('keywordFilter').value = query;
+                loadPosts(0);
+            }
+        });
+
+        // Initialize
+        // Dark mode functionality
+        function initDarkMode() {
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const darkModeIcon = document.getElementById('darkModeIcon');
+            const htmlElement = document.documentElement;
+            
+            // Check for saved preference or default to light mode
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            htmlElement.setAttribute('data-theme', currentTheme);
+            updateDarkModeIcon(currentTheme);
+            
+            darkModeToggle.addEventListener('click', () => {
+                const theme = htmlElement.getAttribute('data-theme');
+                const newTheme = theme === 'dark' ? 'light' : 'dark';
+                
+                htmlElement.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                updateDarkModeIcon(newTheme);
+            });
+            
+            function updateDarkModeIcon(theme) {
+                darkModeIcon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initDarkMode();
+            loadPlatforms();
+            loadStats();
+            loadPosts();
+            loadKeywords();
+            
+            // Check for search query
+            const urlParams = new URLSearchParams(window.location.search);
+            const searchQuery = urlParams.get('search');
+            if (searchQuery) {
+                document.getElementById('keywordFilter').value = searchQuery;
+                loadPosts();
+            }
+        });
+    </script>
+
+    <!-- Chatbot UI -->
+    <style>
+        .chatbot-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s;
+        }
+        
+        .chatbot-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .chatbot-window {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 380px;
+            height: 500px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            display: none;
+            flex-direction: column;
+            z-index: 999;
+            border: 1px solid var(--border-color);
+        }
+        
+        .chatbot-header {
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chatbot-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .chat-message {
+            max-width: 70%;
+            padding: 10px 15px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background: #007bff;
+            color: white;
+        }
+        
+        .bot-message {
+            align-self: flex-start;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+        
+        .chatbot-input {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chatbot-input input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        
+        .chatbot-input button {
+            padding: 8px 15px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            padding: 10px 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+        }
+        
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+        
+        .search-result {
+            margin-top: 5px;
+            padding: 8px;
+            background: var(--bg-primary);
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        
+        .search-result a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+    </style>
+
+    <button class="chatbot-button" id="chatbotToggle">
+        <i class="fas fa-comments fa-lg"></i>
+    </button>
+
+    <div class="chatbot-window" id="chatbotWindow">
+        <div class="chatbot-header">
+            <div>
+                <i class="fas fa-robot"></i> Forum Assistant
+            </div>
+            <button onclick="toggleChatbot()" style="background: none; border: none; color: white;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="chatbot-messages" id="chatMessages">
+            <div class="bot-message chat-message">
+                Hi! I'm your forum assistant. I can help you find posts, analyze trends, and answer questions about the Microchip forum data. What would you like to know?
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        
+        <div class="chatbot-input">
+            <input type="text" id="chatInput" placeholder="Ask me anything..." onkeypress="handleChatKeypress(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let chatContext = [];
+        
+        function toggleChatbot() {
+            const window = document.getElementById('chatbotWindow');
+            window.style.display = window.style.display === 'flex' ? 'none' : 'flex';
+        }
+        
+        document.getElementById('chatbotToggle').addEventListener('click', toggleChatbot);
+        
+        function handleChatKeypress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessage(message, 'user');
+            input.value = '';
+            
+            // Show typing indicator
+            document.getElementById('typingIndicator').style.display = 'flex';
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        context: chatContext.slice(-3)  // Send last 3 exchanges
+                    })
+                });
+                
+                const data = await response.json();
+                
+                // Hide typing indicator
+                document.getElementById('typingIndicator').style.display = 'none';
+                
+                // Add bot response
+                addMessage(data.response, 'bot', data.search_results);
+                
+                // Update context
+                chatContext.push({
+                    user: message,
+                    assistant: data.response
+                });
+                
+            } catch (error) {
+                document.getElementById('typingIndicator').style.display = 'none';
+                addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+            }
+        }
+        
+        function addMessage(text, sender, searchResults = null) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${sender}-message`;
+            messageDiv.textContent = text;
+            
+            messagesDiv.appendChild(messageDiv);
+            
+            // Add search results if available
+            if (searchResults && searchResults.length > 0) {
+                const resultsDiv = document.createElement('div');
+                resultsDiv.className = 'bot-message chat-message';
+                resultsDiv.innerHTML = '<strong>Related posts:</strong>';
+                
+                searchResults.forEach(result => {
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = 'search-result';
+                    resultDiv.innerHTML = `
+                        <a href="${result.url}" target="_blank">${result.title}</a>
+                        <br><small>${result.platform} - ${result.sentiment || 'N/A'}</small>
+                    `;
+                    resultsDiv.appendChild(resultDiv);
+                });
+                
+                messagesDiv.appendChild(resultsDiv);
+            }
+            
+            // Scroll to bottom
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+    </script>
+</body>
+</html>

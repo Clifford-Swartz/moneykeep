@@ -1,0 +1,182 @@
+# Social Media Monitor Configuration
+# Copy this file to config.yaml and fill in your API credentials
+
+# Reddit Configuration
+reddit:
+  client_id: "your_reddit_client_id"
+  client_secret: "your_reddit_client_secret"
+  user_agent: "social_media_monitor/1.0 by YourUsername"
+  username: "your_reddit_username"  # Optional: for authenticated requests
+  password: "your_reddit_password"  # Optional: for authenticated requests
+  
+  # Subreddits to monitor
+  subreddits:
+    - "electronics"
+    - "AskElectronics"
+    - "ElectricalEngineering"
+    - "arduino"
+    - "raspberry_pi"
+    - "esp8266"
+    - "esp32"
+  
+  # Search parameters
+  search:
+    limit: 100
+    time_filter: "day"  # hour, day, week, month, year, all
+
+# YouTube Configuration
+youtube:
+  api_key: "your_youtube_api_key"
+  
+  # Channels to monitor (channel IDs)
+  channels:
+    - "channel_id_1"
+    - "channel_id_2"
+  
+  # Search keywords
+  keywords:
+    - "electronics tutorial"
+    - "arduino project"
+    - "raspberry pi"
+    - "circuit design"
+    - "PCB design"
+  
+  # Maximum results per search
+  max_results: 50
+
+# Forum Configuration
+forums:
+  - name: "EEVblog"
+    url: "https://www.eevblog.com/forum/"
+    type: "phpbb"
+    sections:
+      - "beginners"
+      - "projects"
+      - "microcontrollers"
+  
+  - name: "All About Circuits"
+    url: "https://forum.allaboutcircuits.com/"
+    type: "xenforo"
+    sections:
+      - "general-electronics-chat"
+      - "projects"
+      - "embedded-systems-and-microcontrollers"
+  
+  - name: "Electronics Point"
+    url: "https://www.electronicspoint.com/"
+    type: "xenforo"
+    sections:
+      - "electronic-projects"
+      - "general-electronics-discussion"
+
+# Database Configuration
+database:
+  type: "sqlite"  # sqlite, postgresql, mysql
+  path: "data/social_media_monitor.db"  # For SQLite
+  # For other databases:
+  # host: "localhost"
+  # port: 5432
+  # name: "social_media_db"
+  # user: "your_db_user"
+  # password: "your_db_password"
+
+# Scraping Configuration
+scraping:
+  # User agents rotation
+  rotate_user_agents: true
+  
+  # Request delays (in seconds)
+  min_delay: 1
+  max_delay: 3
+  
+  # Retry configuration
+  max_retries: 3
+  retry_delay: 5
+  
+  # Proxy configuration (optional)
+  use_proxy: false
+  proxy_list:
+    - "http://proxy1:port"
+    - "http://proxy2:port"
+
+# Analysis Configuration
+analysis:
+  # Sentiment analysis
+  sentiment_analysis: true
+  
+  # Keyword extraction
+  extract_keywords: true
+  max_keywords: 10
+  
+  # Entity recognition
+  entity_recognition: true
+  
+  # Trending topics
+  track_trending: true
+  trending_window: "24h"  # 1h, 6h, 12h, 24h, 7d
+
+# Monitoring Configuration
+monitoring:
+  # Scheduling
+  schedule:
+    reddit: "*/30 * * * *"  # Every 30 minutes
+    youtube: "0 */2 * * *"  # Every 2 hours
+    forums: "0 */6 * * *"   # Every 6 hours
+  
+  # Alerting
+  alerts:
+    enabled: true
+    channels:
+      - type: "email"
+        smtp_server: "smtp.gmail.com"
+        smtp_port: 587
+        from_email: "your_email@gmail.com"
+        password: "your_app_password"
+        to_emails:
+          - "recipient1@example.com"
+          - "recipient2@example.com"
+      
+      - type: "webhook"
+        url: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+    
+    # Alert conditions
+    conditions:
+      - type: "keyword_mention"
+        keywords:
+          - "critical"
+          - "urgent"
+          - "breaking"
+      
+      - type: "sentiment_threshold"
+        threshold: -0.5  # Alert on very negative sentiment
+      
+      - type: "volume_spike"
+        multiplier: 2.0  # Alert when volume is 2x normal
+
+# Logging Configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "{time:YYYY-MM-DD HH:mm:ss} | {level} | {module}:{function}:{line} - {message}"
+  file: "logs/social_media_monitor.log"
+  rotation: "10 MB"  # Rotate when file reaches 10 MB
+  retention: "30 days"  # Keep logs for 30 days
+  compression: "zip"  # Compress rotated logs
+
+# Application Settings
+app:
+  # Data retention
+  data_retention_days: 90
+  
+  # Performance
+  max_workers: 4
+  batch_size: 100
+  
+  # Cache
+  enable_cache: true
+  cache_ttl: 3600  # Cache TTL in seconds
+  
+  # API rate limits (requests per minute)
+  rate_limits:
+    reddit: 60
+    youtube: 100
+    default: 30

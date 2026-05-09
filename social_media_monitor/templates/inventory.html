@@ -1,0 +1,727 @@
+{% extends "base.html" %}
+
+{% block title %}Competitor Inventory Tracker{% endblock %}
+
+{% block navbar_brand %}Competitor Inventory Tracker{% endblock %}
+
+{% block content %}
+<style>
+    .inventory-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .threat-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 0.85rem;
+    }
+    
+    .threat-critical {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .threat-high {
+        background: #fd7e14;
+        color: white;
+    }
+    
+    .threat-medium {
+        background: #ffc107;
+        color: black;
+    }
+    
+    .stock-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #0066cc;
+    }
+    
+    .price-tag {
+        background: #28a745;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-weight: bold;
+    }
+    
+    .distributor-list {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .distributor-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.25rem 0;
+        font-size: 0.9rem;
+    }
+    .stock-bar {
+        height: 30px;
+        background: linear-gradient(to right, #0066cc, #004499);
+        border-radius: 5px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stock-bar-fill {
+        height: 100%;
+        background: rgba(255, 255, 255, 0.3);
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        color: white;
+        font-weight: bold;
+    }
+    
+    .trend-indicator {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-left: 10px;
+    }
+    
+    .trend-up {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .trend-down {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .trend-stable {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .sparkline-container {
+        height: 40px;
+        margin: 10px 0;
+        position: relative;
+    }
+    
+    .stock-change-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(255, 255, 255, 0.9);
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: bold;
+    }
+    
+    .change-positive {
+        color: #28a745;
+    }
+    
+    .change-negative {
+        color: #dc3545;
+    }
+    
+    /* Dark mode styles */
+    [data-theme="dark"] {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] body {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .inventory-card {
+        background: #2d2d2d;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .card {
+        background: #2d2d2d;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .form-control,
+    [data-theme="dark"] .form-select {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .form-control:focus,
+    [data-theme="dark"] .form-select:focus {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border-color: #0066cc;
+        box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+    }
+    
+    [data-theme="dark"] .table {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .table thead th {
+        border-color: #404040;
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .table td {
+        border-color: #404040;
+    }
+    
+    [data-theme="dark"] .modal-content {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .modal-header {
+        border-bottom: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .modal-footer {
+        border-top: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .modal-title {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .btn-close {
+        filter: invert(1);
+    }
+    
+    [data-theme="dark"] .list-group-item {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+    }
+    
+    [data-theme="dark"] .badge {
+        opacity: 0.9;
+    }
+    
+    [data-theme="dark"] .text-muted {
+        color: #999 !important;
+    }
+    
+    [data-theme="dark"] .alert {
+        background-color: #3d3d3d;
+        border-color: #505050;
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .alert-info {
+        background-color: #1e3a5f;
+        border-color: #2a4a6f;
+    }
+    
+    [data-theme="dark"] .price-tag {
+        opacity: 0.9;
+    }
+    
+    [data-theme="dark"] h1, 
+    [data-theme="dark"] h2, 
+    [data-theme="dark"] h3, 
+    [data-theme="dark"] h4, 
+    [data-theme="dark"] h5, 
+    [data-theme="dark"] h6,
+    [data-theme="dark"] .h1,
+    [data-theme="dark"] .h2,
+    [data-theme="dark"] .h3,
+    [data-theme="dark"] .h4,
+    [data-theme="dark"] .h5,
+    [data-theme="dark"] .h6 {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] strong {
+        color: #f0f0f0;
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <!-- Filters -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="manufacturerFilter" class="form-label"><i class="fas fa-building"></i> Manufacturer</label>
+                        <select class="form-select" id="manufacturerFilter" onchange="applyFilters()">
+                            <option value="">All Manufacturers</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="partSearch" class="form-label"><i class="fas fa-microchip"></i> Part Number</label>
+                        <input type="text" class="form-control" id="partSearch" placeholder="Search part..." onkeyup="applyFilters()">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="threatFilter" class="form-label"><i class="fas fa-exclamation-triangle"></i> Threat Level</label>
+                        <select class="form-select" id="threatFilter" onchange="applyFilters()">
+                            <option value="">All Levels</option>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="stockFilter" class="form-label"><i class="fas fa-boxes"></i> Stock Range</label>
+                        <select class="form-select" id="stockFilter" onchange="applyFilters()">
+                            <option value="">All Stock Levels</option>
+                            <option value="high">1M+ units</option>
+                            <option value="medium">100K-1M units</option>
+                            <option value="low"><100K units</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="priceFilter" class="form-label"><i class="fas fa-dollar-sign"></i> Price Range</label>
+                        <select class="form-select" id="priceFilter" onchange="applyFilters()">
+                            <option value="">All Prices</option>
+                            <option value="low"><$1.00</option>
+                            <option value="medium">$1.00-$3.00</option>
+                            <option value="high">>$3.00</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12 d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-primary me-2" id="resultCount">0 parts</span>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="clearFilters()">
+                                <i class="fas fa-times"></i> Clear Filters
+                            </button>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-success" onclick="exportFiltered()">
+                                <i class="fas fa-download"></i> Export Filtered
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="stock-number" id="totalStock">0</h3>
+                        <p class="text-muted mb-0">Total Units in Market</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="stock-number" id="avgPrice">$0.00</h3>
+                        <p class="text-muted mb-0">Average Price</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="stock-number" id="partsTracked">0</h3>
+                        <p class="text-muted mb-0">Parts Tracked</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="stock-number" id="lastUpdate">Never</h3>
+                        <p class="text-muted mb-0">Last Updated</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5><i class="fas fa-chart-bar"></i> Stock Levels by Part</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="stockChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="fas fa-dollar-sign"></i> Price Comparison</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="priceChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Cards -->
+        <h4 class="mb-3">Competitor Parts</h4>
+        <div class="row" id="inventoryCards">
+            <!-- Cards will be dynamically loaded here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let inventoryData = [];
+    let filteredData = [];
+    let stockChart = null;
+    let priceChart = null;
+
+    async function loadInventoryData() {
+        try {
+            const response = await fetch('/api/inventory');
+            const data = await response.json();
+            inventoryData = data.snapshots || [];
+            filteredData = [...inventoryData];
+            populateFilters();
+            updateDashboard();
+        } catch (error) {
+            console.error('Error loading inventory data:', error);
+        }
+    }
+    
+    function populateFilters() {
+        // Populate manufacturer filter
+        const manufacturers = [...new Set(inventoryData.map(p => p.manufacturer).filter(m => m))];
+        const manufacturerSelect = document.getElementById('manufacturerFilter');
+        manufacturerSelect.innerHTML = '<option value="">All Manufacturers</option>';
+        manufacturers.sort().forEach(mfg => {
+            manufacturerSelect.innerHTML += `<option value="${mfg}">${mfg}</option>`;
+        });
+    }
+    
+    function applyFilters() {
+        const manufacturer = document.getElementById('manufacturerFilter').value;
+        const partSearch = document.getElementById('partSearch').value.toLowerCase();
+        const threatLevel = document.getElementById('threatFilter').value;
+        const stockRange = document.getElementById('stockFilter').value;
+        const priceRange = document.getElementById('priceFilter').value;
+        
+        filteredData = inventoryData.filter(part => {
+            // Manufacturer filter
+            if (manufacturer && part.manufacturer !== manufacturer) return false;
+            
+            // Part number search
+            if (partSearch && !part.part_number.toLowerCase().includes(partSearch)) return false;
+            
+            // Threat level filter
+            if (threatLevel && part.threat_level !== threatLevel) return false;
+            
+            // Stock range filter
+            if (stockRange) {
+                const stock = part.total_stock || 0;
+                if (stockRange === 'high' && stock < 1000000) return false;
+                if (stockRange === 'medium' && (stock < 100000 || stock >= 1000000)) return false;
+                if (stockRange === 'low' && stock >= 100000) return false;
+            }
+            
+            // Price range filter
+            if (priceRange) {
+                const price = part.best_unit_price || 0;
+                if (priceRange === 'low' && price >= 1) return false;
+                if (priceRange === 'medium' && (price < 1 || price > 3)) return false;
+                if (priceRange === 'high' && price <= 3) return false;
+            }
+            
+            return true;
+        });
+        
+        updateDashboard();
+    }
+    
+    function clearFilters() {
+        document.getElementById('manufacturerFilter').value = '';
+        document.getElementById('partSearch').value = '';
+        document.getElementById('threatFilter').value = '';
+        document.getElementById('stockFilter').value = '';
+        document.getElementById('priceFilter').value = '';
+        filteredData = [...inventoryData];
+        updateDashboard();
+    }
+    
+    function exportFiltered() {
+        const dataStr = JSON.stringify(filteredData, null, 2);
+        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        const exportFileDefaultName = `filtered_inventory_${new Date().toISOString().split('T')[0]}.json`;
+        
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+    }
+
+    function updateDashboard() {
+        // Update summary stats for filtered data
+        const totalStock = filteredData.reduce((sum, part) => sum + (part.total_stock || 0), 0);
+        const avgPrice = filteredData.length > 0 ? 
+            filteredData.reduce((sum, part) => sum + (part.best_unit_price || 0), 0) / filteredData.length : 0;
+        
+        document.getElementById('totalStock').textContent = totalStock.toLocaleString();
+        document.getElementById('avgPrice').textContent = `$${avgPrice.toFixed(2)}`;
+        document.getElementById('partsTracked').textContent = filteredData.length;
+        
+        // Update result count
+        document.getElementById('resultCount').textContent = `${filteredData.length} parts`;
+        
+        // Update last update time
+        if (filteredData.length > 0) {
+            const lastUpdate = new Date(filteredData[filteredData.length - 1].timestamp);
+            document.getElementById('lastUpdate').textContent = lastUpdate.toLocaleDateString();
+        }
+
+        // Create inventory cards
+        createInventoryCards();
+        
+        // Update charts
+        updateCharts();
+    }
+
+    function createInventoryCards() {
+        const container = document.getElementById('inventoryCards');
+        container.innerHTML = '';
+
+        // Sort by stock level
+        const sortedData = [...filteredData].sort((a, b) => (b.total_stock || 0) - (a.total_stock || 0));
+
+        sortedData.forEach(part => {
+            if (!part.part_number) return;
+
+            const threatClass = part.threat_level === 'CRITICAL' ? 'threat-critical' : 
+                              part.threat_level === 'HIGH' ? 'threat-high' : 'threat-medium';
+
+            // Generate mock trend data (will be real once we have historical data)
+            const trendChange = Math.random() * 40 - 20; // Random -20% to +20% for demo
+            const trendClass = trendChange > 5 ? 'trend-up' : trendChange < -5 ? 'trend-down' : 'trend-stable';
+            const trendIcon = trendChange > 5 ? '↑' : trendChange < -5 ? '↓' : '→';
+            const changeClass = trendChange > 0 ? 'change-positive' : 'change-negative';
+
+            const card = `
+                <div class="col-lg-6 col-xl-4">
+                    <div class="inventory-card">
+                        <span class="threat-badge ${threatClass}">${part.threat_level || 'UNKNOWN'}</span>
+                        ${part.stock_history && part.stock_history.length > 1 ? `
+                            <span class="stock-change-badge ${changeClass}">
+                                ${trendChange > 0 ? '+' : ''}${trendChange.toFixed(1)}%
+                            </span>
+                        ` : ''}
+                        
+                        <h5>${part.part_number}
+                            <span class="trend-indicator ${trendClass}">
+                                ${trendIcon} ${Math.abs(trendChange).toFixed(0)}%
+                            </span>
+                        </h5>
+                        <p class="text-muted small">${part.manufacturer || 'Unknown'}</p>
+                        <p class="small">${part.description || part.reason || ''}</p>
+                        
+                        <!-- Sparkline placeholder for future stock history -->
+                        <div class="sparkline-container">
+                            <canvas id="sparkline-${part.part_number.replace(/[^a-zA-Z0-9]/g, '')}" height="40"></canvas>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <div class="stock-number">${(part.total_stock || 0).toLocaleString()}</div>
+                                <small class="text-muted">Total Stock</small>
+                            </div>
+                            <div class="col-6 text-end">
+                                <span class="price-tag">$${(part.best_unit_price || 0).toFixed(3)}</span>
+                                <br>
+                                <small class="text-muted">${part.num_distributors || 0} distributors</small>
+                            </div>
+                        </div>
+                        
+                        <div class="stock-bar">
+                            <div class="stock-bar-fill" style="width: ${Math.min((part.total_stock / 1000000) * 100, 100)}%">
+                                ${part.total_stock > 1000000 ? '1M+' : Math.round(part.total_stock / 1000) + 'K'}
+                            </div>
+                        </div>
+                        
+                        ${part.top_distributors && part.top_distributors.length > 0 ? `
+                            <div class="distributor-list">
+                                <strong>Top Distributors:</strong>
+                                ${part.top_distributors.slice(0, 3).map(dist => `
+                                    <div class="distributor-item">
+                                        <span>${dist.name}</span>
+                                        <span>${dist.stock.toLocaleString()}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            container.innerHTML += card;
+        });
+        
+        // Draw sparklines after cards are created
+        setTimeout(() => drawSparklines(), 100);
+    }
+    
+    function drawSparklines() {
+        const sortedData = [...filteredData].sort((a, b) => (b.total_stock || 0) - (a.total_stock || 0));
+        
+        sortedData.forEach(part => {
+            if (!part.part_number) return;
+            
+            const canvasId = `sparkline-${part.part_number.replace(/[^a-zA-Z0-9]/g, '')}`;
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            // Generate mock historical data (7 data points)
+            // In production, this would come from actual historical snapshots
+            const currentStock = part.total_stock || 0;
+            const historyData = [];
+            for (let i = 6; i >= 0; i--) {
+                const variation = (Math.random() - 0.5) * 0.2; // ±10% variation
+                historyData.push(currentStock * (1 + variation * (i / 6)));
+            }
+            historyData[6] = currentStock; // Ensure last point is current
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['', '', '', '', '', '', 'Now'],
+                    datasets: [{
+                        data: historyData,
+                        borderColor: currentStock > historyData[0] ? '#28a745' : '#dc3545',
+                        backgroundColor: currentStock > historyData[0] ? 'rgba(40, 167, 69, 0.1)' : 'rgba(220, 53, 69, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    },
+                    scales: {
+                        x: { display: false },
+                        y: { display: false }
+                    }
+                }
+            });
+        });
+    }
+
+    function updateCharts() {
+        // Stock levels chart
+        const ctx1 = document.getElementById('stockChart').getContext('2d');
+        
+        if (stockChart) stockChart.destroy();
+        
+        const validParts = filteredData.filter(p => p.part_number && p.total_stock);
+        
+        stockChart = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: validParts.map(p => p.part_number),
+                datasets: [{
+                    label: 'Stock Level',
+                    data: validParts.map(p => p.total_stock),
+                    backgroundColor: 'rgba(0, 102, 204, 0.8)',
+                    borderColor: 'rgba(0, 102, 204, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                if (value >= 1000000) return (value/1000000).toFixed(1) + 'M';
+                                if (value >= 1000) return (value/1000).toFixed(0) + 'K';
+                                return value;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Price comparison chart
+        const ctx2 = document.getElementById('priceChart').getContext('2d');
+        
+        if (priceChart) priceChart.destroy();
+        
+        priceChart = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: validParts.map(p => p.part_number),
+                datasets: [{
+                    label: 'Unit Price ($)',
+                    data: validParts.map(p => p.best_unit_price || 0),
+                    backgroundColor: validParts.map(p => {
+                        if (p.best_unit_price < 1) return 'rgba(40, 167, 69, 0.8)';
+                        if (p.best_unit_price < 3) return 'rgba(255, 193, 7, 0.8)';
+                        return 'rgba(220, 53, 69, 0.8)';
+                    }),
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toFixed(2);
+                            }
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            autoSkip: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', loadInventoryData);
+    
+    // Refresh every 5 minutes
+    setInterval(loadInventoryData, 300000);
+</script>
+{% endblock %}
